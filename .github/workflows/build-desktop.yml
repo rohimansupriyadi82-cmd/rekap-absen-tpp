@@ -7,18 +7,25 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 24
+
+      - name: Setup Rust Toolchain
+        uses: dtolnay/rust-toolchain@stable
 
       - name: Install Pake CLI
         run: npm install -g pake-cli
 
-      - name: Build Rekap Absen TPP (.exe)
-        run: pake https://rohimansupriyadi82-cmd.github.io/rekap-absen-tpp/ --name "Rekap-Absen-TPP" --hide-title-bar false
+      - name: Build Rekap Absen TPP
+        run: pake "https://rohimansupriyadi82-cmd.github.io/rekap-absen-tpp/" --name "Rekap-Absen-TPP"
 
       - name: Upload Installer
         uses: actions/upload-artifact@v4
         with:
           name: Rekap-Absen-TPP-Windows
-          path: "*.exe"
+          path: |
+            **/*.exe
+            **/*.msi
+            !**/*-setup.exe
+          if-no-files-found: error
