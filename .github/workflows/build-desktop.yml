@@ -1,0 +1,24 @@
+name: Build Desktop App
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Pake CLI
+        run: npm install -g pake-cli
+
+      - name: Build Rekap Absen TPP (.exe)
+        run: pake https://rohimansupriyadi82-cmd.github.io/rekap-absen-tpp/ --name "Rekap-Absen-TPP" --hide-title-bar false
+
+      - name: Upload Installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rekap-Absen-TPP-Windows
+          path: "*.exe"
