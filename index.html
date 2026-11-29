@@ -1958,7 +1958,7 @@ function init(){const main=$('.main');if(!main||$('#paView'))return;
  let menu=$('.sp-menu');if(!menu){const sb=$('.sidebar .brand');if(sb){sb.insertAdjacentHTML('afterend','<div class="sp-menu-wrap"><div class="side-label">Menu</div><div class="side-card sp-menu"></div></div>');menu=$('.sp-menu')}}
  if(menu){const mk=(k,ic,t)=>'<button type="button" class="sp-menu-btn pa-btn" data-pa="'+k+'"><i class="fa-solid '+ic+'"></i><span>'+t+'</span></button>';
   menu.insertAdjacentHTML('afterbegin',mk('dashboard','fa-gauge-high','Dashboard Administrasi'));
-  menu.insertAdjacentHTML('beforeend',mk('check','fa-list-check','Checklist Mingguan')+mk('backup','fa-shield-halved','Backup Center')+mk('log','fa-clock-rotate-left','Riwayat Aktivitas'));
+  menu.insertAdjacentHTML('beforeend',mk('backup','fa-shield-halved','Backup Center'));
   $$('.sp-menu-btn').forEach(b=>b.addEventListener('click',()=>{if(b.classList.contains('pa-btn'))openView(b.getAttribute('data-pa'));else leave()}))}
  document.body.insertAdjacentHTML('beforeend','<button id="paBell" type="button" aria-label="Notifikasi" title="Notifikasi"><i class="fa-solid fa-bell"></i><span class="pa-badge" style="display:none"></span></button><div id="paPanel" role="dialog" aria-label="Pusat Notifikasi"><div class="pn-h"><strong><i class="fa-solid fa-bell"></i> Pusat Notifikasi</strong><div class="pa-actions" style="margin:0"><button class="pa-b sm alt" data-n="filter" id="paFilter">Belum dibaca</button><button class="pa-b sm alt" data-n="close" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div></div><div class="pn-l"></div><div class="pn-f"><button class="pa-b sm" data-n="all">Tandai semua dibaca</button><button class="pa-b sm alt" data-n="clr">Hapus yang sudah dibaca</button><button class="pa-b sm alt" id="paBrowser" data-n="brw">Aktifkan notifikasi browser</button></div></div>');
  $('#paBell').addEventListener('click',()=>togglePanel());
@@ -2314,8 +2314,8 @@ async function merge(){save(cur);var H=SL.harian,B=SL.bulanan;if(!H.bytes||!B.by
  }catch(e){console.error(e);try{activate(keep)}catch(x){}mmsg('Gagal menggabungkan: '+(e&&e.message||e),1)}}
 
 /* ---------- Panduan ---------- */
-var GUIDE='<div class="pa-head"><div><h2>Panduan Penggunaan Aplikasi</h2><p>Langkah demi langkah memakai semua menu pada aplikasi Absensi GTK • Kec. Babelan.</p></div></div>'+
-'<div class="pa-card"><h3><i class="fa-solid fa-compass"></i> 1. Mengenal menu</h3><ul><li><b>Absensi Manual GTK</b> — membuat &amp; mencetak lembar absensi bulanan/mingguan.</li><li><b>Cetak SPTJM</b> — membuat surat SPTJM dan mengunduhnya sebagai Word (F4).</li><li><b>Impor PDF &amp; TTD</b> — memasang tanda tangan, stempel, dan titimangsa pada PDF (4 tab: Satu File, Sikawan Harian, Sikawan Bulanan, Penggabungan).</li><li><b>Dashboard Administrasi, Checklist Mingguan, Backup Center, Riwayat Aktivitas</b> — ringkasan, pengingat, pencadangan data, dan catatan aktivitas.</li><li><b>Impor Excel</b> dan <b>Template</b> (berdampingan satu baris) — mengimpor daftar pegawai dari Excel (unduh templatenya dahulu) tanpa berpindah halaman.</li><li><b>Impor Jam Presensi (PDF)</b> — mengisi jam datang &amp; pulang di Rekap Absensi dari file log presensi (E-Absensi).</li><li><b>Panduan Penggunaan</b> — halaman ini.</li></ul></div>'+
+var GUIDE='<div class="pa-head"><div><h2>Panduan Penggunaan Aplikasi</h2><p>Langkah demi langkah memakai semua menu pada aplikasi Absensi GTK • Kec. Babelan.</p></div><button type="button" class="pa-b" id="tourStart"><i class="fa-solid fa-route"></i> Mulai Panduan Interaktif</button></div>'+
+'<div class="pa-card"><h3><i class="fa-solid fa-compass"></i> 1. Mengenal menu</h3><ul><li><b>Absensi Manual GTK</b> — membuat &amp; mencetak lembar absensi bulanan/mingguan.</li><li><b>Cetak SPTJM</b> — membuat surat SPTJM dan mengunduhnya sebagai Word (F4).</li><li><b>Impor PDF &amp; TTD</b> — memasang tanda tangan, stempel, dan titimangsa pada PDF (4 tab: Satu File, Sikawan Harian, Sikawan Bulanan, Penggabungan).</li><li><b>Dashboard Administrasi</b> dan <b>Backup Center</b> — ringkasan administrasi serta pencadangan data.</li><li><b>Impor Excel</b> dan <b>Template</b> (berdampingan satu baris) — mengimpor daftar pegawai dari Excel (unduh templatenya dahulu) tanpa berpindah halaman.</li><li><b>Impor Jam Presensi (PDF)</b> — mengisi jam datang &amp; pulang di Rekap Absensi dari file log presensi (E-Absensi).</li><li><b>Panduan Penggunaan</b> — halaman ini.</li></ul></div>'+
 '<div class="pa-card"><h3><i class="fa-solid fa-table-list"></i> 2. Absensi Manual GTK</h3><ol><li>Pada panel kiri, pilih <b>Bulan</b>, <b>Tahun</b>, <b>Minggu ke</b>, dan centang <b>Hari aktif</b>.</li><li>Isi <b>Pengesahan kepala sekolah</b> (nama &amp; gelar, NIP).</li><li>Tambah pegawai lewat <b>Tambah pegawai</b> (nama, jam datang, jam pulang), atau menu <b>Impor Excel</b> di sidebar (unduh <b>Template</b> dahulu agar format sesuai).</li><li>Klik <b>Isi Jam Otomatis</b> untuk mengisi jam, atau <b>Kosongkan Jam</b> untuk menghapusnya. Gunakan kolom cari untuk menemukan pegawai.</li><li>Cetak lewat <b>Cetak / Simpan PDF F4</b> (tombol hijau di samping <b>Kosongkan Jam</b>, ukuran F4 landscape), atau <b>Ekspor Excel</b>. Gunakan <b>Reset Data</b> hanya bila ingin memulai dari awal.</li></ol></div>'+
 '<div class="pa-card"><h3><i class="fa-solid fa-file-signature"></i> 3. Cetak SPTJM</h3><ol><li>Lengkapi <b>Data Master Sekolah</b> (logo atau gambar kop) dan <b>Data Kepala Sekolah</b>.</li><li>Isi <b>Isian SPTJM</b>, termasuk <b>Titimangsa</b> (tombol <b>Hari ini</b> mengisi tanggal otomatis).</li><li>Periksa <b>Pratinjau</b>, lalu klik <b>Unduh Word (.docx) F4</b>.</li></ol></div>'+
 '<div class="pa-card"><h3><i class="fa-solid fa-file-pdf"></i> 4. Impor PDF &amp; TTD</h3><p><b>Langkah awal (sekali saja, tersimpan di browser dan dipakai semua tab):</b></p><ol><li>Pada kartu <b>2. Tanda tangan &amp; stempel</b>, klik <b>Unggah</b> untuk TTD Guru, TTD Kepala Sekolah, dan Stempel (PNG/JPG). Latar putih dihapus otomatis.</li><li>Atur ukuran dengan slider bila perlu (awal: TTD ±4 cm, stempel ±3,5 cm).</li><li>Pada kartu <b>3. Titimangsa</b>, centang ganti tanggal otomatis, pilih tanggal (atau <b>Gunakan hari ini</b>). Isi <b>Tempat</b> hanya jika PDF belum memiliki titimangsa.</li></ol>'+
@@ -2323,6 +2323,8 @@ var GUIDE='<div class="pa-head"><div><h2>Panduan Penggunaan Aplikasi</h2><p>Lang
 '<p><b>Tab Penggabungan</b> — menggabungkan Harian + Bulanan menjadi satu PDF:</p><ol><li>Klik area unggah dan pilih kedua file sekaligus; aplikasi mengenali Harian/Bulanan dari nama file atau isi dokumen. Bisa juga mengunggah satu per satu (atau file sudah dimuat dari tab Harian/Bulanan).</li><li>Baca <b>pemeriksaan otomatis</b> tiap file: jumlah kolom terdeteksi, TTD/stempel terpasang, titimangsa. Tanda ⚠ menjelaskan apa yang kurang.</li><li>Pilih urutan (Harian dulu / Bulanan dulu), biarkan <b>Pasang TTD, stempel &amp; titimangsa otomatis</b> tercentang, isi nama file, lalu klik <b>Gabungkan &amp; Unduh PDF</b>.</li></ol>'+
 '<div class="gd-note"><b>Bila kolom tanda tangan tidak terdeteksi:</b> buka tab terkait, klik <b>Tandai kotak</b> pada Guru/Kepala Sekolah, lalu seret kotak di area tanda tangan pada pratinjau. Gambar akan masuk ke kotak itu. Posisi bisa digeser dan ukurannya ditarik lewat titik hijau; tombol × menghapus dari halaman. <b>Posisi otomatis ulang</b> mengembalikan penempatan awal.</div></div>'+
 '<div class="pa-card"><h3><i class="fa-solid fa-file-import"></i> Impor Jam Presensi (PDF)</h3><ol><li>Buka menu <b>Impor Jam Presensi (PDF)</b>, lalu klik atau seret file <b>Log Record Data Presensi</b> (boleh beberapa file, satu per pegawai).</li><li>Nama pegawai dicocokkan otomatis dengan daftar pegawai (ejaan yang mirip tetap dikenali). Semua nama yang sudah diunggah muncul di <b>dropdown</b>; pilih satu nama untuk melihat datanya. Tanda ⚠ berarti belum cocok: pilih pegawainya lalu klik <b>Terapkan ke Rekap</b>. Bila daftar pegawai diganti lewat Impor Excel, log yang sudah diunggah dicocokkan ulang otomatis.</li><li>Jam datang &amp; pulang langsung terisi ke Rekap Absensi sesuai tanggal. Bulan, tahun, dan minggu otomatis menyesuaikan. Mengganti minggu/bulan akan mengisi ulang sesuai tanggalnya; jam yang Anda ubah manual tersimpan per tanggal.</li><li>Minggu 1 = minggu Senin–Sabtu yang memuat hari kerja pertama bulan itu. Tanggal tanpa presensi (LL/libur) dikosongkan; jam yang tidak lengkap diberi tanda kuning di tabel pemeriksaan.</li></ol></div>'+
+'<div class="pa-card"><h3><i class="fa-solid fa-chart-pie"></i> Dashboard Presensi &amp; fitur cepat</h3><ul><li><b>Dashboard</b> — kartu ringkasan (hadir, terlambat, pulang cepat, rata-rata jam, total jam kerja) dan grafik per tanggal, untuk seluruh pegawai atau satu pegawai. Batas terlambat &amp; pulang cepat bisa diubah.</li><li><b>Perlu Dicek</b> — daftar jam janggal (tidak lengkap, datang sore, hari kosong). Koreksi jam di tempat lalu klik Simpan; Rekap Absensi ikut terisi.</li><li><b>Rekap Bulanan</b> — ringkasan per pegawai dan tombol <b>Cetak Rekap</b>.</li><li><b>Ctrl+K</b> (atau tombol 🔎) — cari menu, nama pegawai, atau aksi dengan cepat. Tombol 🌓 mengganti mode gelap/terang.</li><li><b>PIN</b> — Ctrl+K, ketik “PIN” untuk mengatur kunci aplikasi (pengaman ringan).</li></ul></div>'+
+'<div class="pa-card"><h3><i class="fa-solid fa-school"></i> Profil Sekolah</h3><ol><li>Atur dulu kop/logo &amp; data sekolah (menu <b>Cetak SPTJM</b>), kepala sekolah (menu Absensi), serta TTD &amp; stempel (menu <b>Impor PDF &amp; TTD</b>).</li><li>Buka menu <b>Profil Sekolah</b>, isi nama profil, klik <b>Simpan Profil</b>.</li><li>Untuk berganti sekolah, klik <b>Terapkan</b> pada profil yang dipilih (atau Ctrl+K lalu ketik “Profil”). Halaman dimuat ulang dan semua pengaturan tadi berganti sekaligus; pengaturan sebelumnya otomatis dicadangkan.</li><li><b>Ekspor/Impor Profil (.json)</b> untuk memindahkan profil ke perangkat atau operator lain.</li></ol></div>'+
 '<div class="pa-card"><h3><i class="fa-solid fa-shield-halved"></i> 5. Backup &amp; keamanan data</h3><ul><li>Klik <b>Backup &amp; Unduh Sekarang</b> secara rutin (minimal seminggu sekali); pulihkan lewat <b>Restore dari File Backup</b> atau riwayat backup.</li><li>Data tersimpan di browser perangkat ini. Jangan menghapus data situs/cache tanpa backup. File PDF yang diunggah tidak disimpan permanen, tetapi gambar TTD &amp; stempel disimpan.</li></ul></div>'+
 '<div class="pa-card"><h3><i class="fa-solid fa-circle-question"></i> 6. Masalah umum</h3><ul><li><b>“Pustaka PDF gagal dimuat”</b> — menu PDF memerlukan internet saat pertama dipakai. Periksa koneksi lalu coba lagi.</li><li><b>TTD tampak kotak putih</b> — pastikan <b>Hapus latar putih otomatis</b> tercentang, lalu unggah ulang gambar.</li><li><b>Tanggal tidak berubah</b> — pastikan kotak <b>Ganti tanggal titimangsa</b> tercentang dan tanggal terisi.</li><li><b>Hasil tidak pas</b> — periksa pratinjau sebelum mengunduh, lalu geser/ubah ukuran atau gunakan <b>Tandai kotak</b>.</li></ul></div>';
 
@@ -2468,6 +2470,7 @@ async function load(files){files=[].slice.call(files||[]).filter(function(f){ret
   SEL=RES.map(function(o){return o.gid}).indexOf(undefined);if(SEL<0)SEL=RES.length-1;paint();say(msg.join(' · ')+(ok?'. Rekap Absensi sudah terisi otomatis pada periode & minggu yang sesuai.':''),!ok)
  }catch(e){console.error(e);say('Gagal membaca PDF: '+(e&&e.message||e),1)}}
 
+window.PRES={apply:applyPeriode};
 function init(){var menu=$('.sp-menu'),main=$('.main');if(!menu||!main||$('#presView'))return;
  var v=document.createElement('section');v.id='presView';v.innerHTML='<div class="pa-head"><div><h2>Impor Jam Presensi (PDF)</h2><p>Impor “Log Record Data Presensi” — waktu datang &amp; pulang otomatis terisi ke Rekapitulasi Absensi Manual Guru sesuai tanggal dan minggunya.</p></div></div>'+
  '<div class="pa-card"><h3><i class="fa-solid fa-file-import"></i> Impor file log presensi</h3><div class="pdf-drop" id="prDrop" tabindex="0" role="button"><i class="fa-solid fa-cloud-arrow-up"></i><b>Klik atau seret file PDF log presensi ke sini</b><span>Boleh beberapa file sekaligus (satu file per pegawai). Nama pegawai dicocokkan otomatis dengan daftar pegawai.</span></div><input type="file" id="prIn" accept="application/pdf,.pdf" multiple style="display:none"><div id="prMsg" class="pdf-msg"></div>'+
@@ -2491,6 +2494,235 @@ function init(){var menu=$('.sp-menu'),main=$('.main');if(!menu||!main||$('#pres
  ['bulan','tahun','minggu'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('change',applyPeriode)});var dys=document.getElementById('days');if(dys)dys.addEventListener('change',applyPeriode);
  var st0=window.setTime;window.setTime=function(k,f,val){st0.apply(this,arguments);try{ensure();var m=/^(\d+)_(.+)$/.exec(k);if(!m)return;var pr=state.presensi[m[1]],dt=cur()[m[2]];if(pr&&dt){var e=pr[dt]=pr[dt]||{};e[f==='datang'?'d':'p']=val;save()}}catch(x){}};
  ensure();purgeSalah();renderSaved();$('#prReset').addEventListener('click',function(){if(!confirm('Hapus SEMUA hasil impor Log Presensi (daftar log, jam hasil impor, dan jam di tabel Rekap)? Daftar pegawai, pengaturan, dan menu lain tidak berubah. Setelah itu impor ulang file log yang benar.'))return;state.presLog=[];state.presensi={};state.attendance={};RES.length=0;save();renderTable();paint();say('Hasil impor dibersihkan. Silakan impor ulang file Log Presensi.')});if(state.guru&&Object.keys(state.presensi).length)applyPeriode()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+
+<style id="ana-style">
+#anView{display:none}body.view-ana #anView{display:block}
+body.view-ana .main>:not(#anView){display:none!important}
+body.view-ana .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){display:none!important}
+#anView .pa-card{margin-bottom:14px}
+.an-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}.an-f .pa-in{width:100%}
+.an-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.an-c{background:#fff;border:1px solid var(--pa-line);border-radius:14px;padding:12px 14px}.an-c b{display:block;font-size:24px;line-height:1.2}.an-c span{font-size:11.5px;color:#5b6b7c}
+.an-c.w b{color:#b45309}.an-c.r b{color:#b3261e}.an-c.g b{color:#0b6b3a}
+.an-t{width:100%;border-collapse:collapse;font-size:12.5px}.an-t th{background:#eaf2ff;color:#12296b;padding:7px 8px;text-align:center}.an-t td{padding:6px 8px;border-bottom:1px solid #e6eee9;text-align:center}.an-t td:first-child,.an-t th:first-child{text-align:left}
+.an-w{overflow:auto;border:1px solid var(--pa-line);border-radius:12px;background:#fff}.an-w input[type=time]{padding:4px 6px;border:1px solid #cdd8e4;border-radius:8px;font:inherit}
+#cmdk{position:fixed;inset:0;background:rgba(8,20,50,.55);z-index:100000;display:none;align-items:flex-start;justify-content:center;padding-top:14vh}
+#cmdk.on{display:flex}#cmdk .box{width:min(560px,92vw);background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.4);overflow:hidden}
+#cmdk input{width:100%;border:0;border-bottom:1px solid #e1e8f0;padding:16px 18px;font:600 15px inherit;font-family:inherit;outline:0}
+#cmdk .li{max-height:46vh;overflow:auto}#cmdk .it{padding:10px 18px;cursor:pointer;font-size:13.5px;display:flex;justify-content:space-between;gap:10px}#cmdk .it.on{background:#eaf2ff}#cmdk .it small{color:#6b7a8c}
+.fab2{position:fixed;right:22px;z-index:60;width:40px;height:40px;border-radius:50%;border:1px solid #bcd;background:#fff;color:#12296b;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.18);font-size:15px}
+#pinLock{position:fixed;inset:0;z-index:200000;background:linear-gradient(135deg,#0a2a6b,#0f5ea8);display:flex;align-items:center;justify-content:center}
+#pinLock .box{background:#fff;border-radius:18px;padding:26px;width:min(340px,90vw);text-align:center}#pinLock input{width:100%;padding:12px;font-size:20px;text-align:center;letter-spacing:6px;border:1px solid #cdd8e4;border-radius:12px;margin:12px 0}
+html.dark{filter:invert(1) hue-rotate(180deg)}html.dark img,html.dark canvas,html.dark video,html.dark .brand img{filter:invert(1) hue-rotate(180deg)}
+@media print{html.dark{filter:none!important}#anView,#cmdk,.fab2,#pinLock{display:none!important}}
+</style>
+<script id="ana-module">
+(function(){'use strict';
+var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
+var E=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})},pad=function(n){return String(n).padStart(2,'0')};
+var DN=['Min','Sen','Sel','Rab','Kam','Jum','Sab'],T='dash';
+function iso(x){return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())}
+function mn(t){var m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?+m[1]*60+ +m[2]:null}
+function hm(x){if(x==null||isNaN(x))return '–';x=Math.round(x);return pad(Math.floor(x/60))+':'+pad(x%60)}
+function dur(x){return x?Math.floor(x/60)+' j '+pad(x%60)+' m':'–'}
+function cfg(){state.presCfg=state.presCfg||{late:'07:00',early:'14:00'};return state.presCfg}
+function yms(){var o={};Object.keys(state.presensi||{}).forEach(function(id){Object.keys(state.presensi[id]).forEach(function(k){o[k.slice(0,7)]=1})});return Object.keys(o).sort()}
+var MN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+/* ---------- data & temuan ---------- */
+function collect(){var ym=$('#anBln').value,pid=$('#anPeg').value,c=cfg(),L=mn(c.late),R=mn(c.early),out=[],fl=[];
+ state.guru.forEach(function(g){var pr=(state.presensi||{})[g.id];if(!pr||(pid&&String(g.id)!==pid))return;
+  var ks=Object.keys(pr).filter(function(k){return k.slice(0,7)===ym}).sort(),seen={};
+  ks.forEach(function(k){var e=pr[k],wd=new Date(k+'T00:00:00').getDay(),d=mn(e.d),p=mn(e.p),lib=/LL/.test(e.k||''),w=wd>0&&wd<6;seen[k]=1;
+   var r={g:g,iso:k,dm:d,pm:p,work:d!=null||p!=null,full:d!=null&&p!=null};r.late=d!=null&&d>L&&d<720;r.early=p!=null&&p<R&&p>=600;r.hrs=(r.full&&p>d)?p-d:0;out.push(r);
+   var m=[];if(!r.work&&!lib&&w)m.push('Hari kerja kosong tanpa keterangan libur');if(d!=null&&p==null)m.push('Tidak ada jam pulang');if(p!=null&&d==null)m.push('Tidak ada jam datang');
+   if(d!=null&&d>=720)m.push('Jam datang di sore hari (kemungkinan salah kolom)');if(p!=null&&p<600)m.push('Jam pulang sebelum 10:00');if(r.full&&p<=d)m.push('Jam pulang tidak setelah jam datang');
+   if(m.length)fl.push({g:g,iso:k,d:e.d||'',p:e.p||'',msg:m.join('; ')})});
+  if(ks.length){var b=new Date(ks[ks.length-1]+'T00:00:00');for(var x=new Date(ks[0]+'T00:00:00');x<=b;x.setDate(x.getDate()+1)){var k=iso(x);if(x.getDay()>0&&x.getDay()<6&&!seen[k])fl.push({g:g,iso:k,d:'',p:'',msg:'Tanggal tidak ada di log presensi'})}}});
+ fl.sort(function(a,b){return a.iso<b.iso?-1:1});return{rows:out,flags:fl}}
+function agg(rs){var D=rs.filter(function(r){return r.dm!=null&&r.dm<720}),P=rs.filter(function(r){return r.pm!=null&&r.pm>=600}),av=function(a,k){return a.length?a.reduce(function(s,r){return s+r[k]},0)/a.length:null};
+ return{n:rs.filter(function(r){return r.work}).length,full:rs.filter(function(r){return r.full}).length,inc:rs.filter(function(r){return r.work&&!r.full}).length,late:rs.filter(function(r){return r.late}).length,early:rs.filter(function(r){return r.early}).length,ad:av(D,'dm'),ap:av(P,'pm'),hrs:rs.reduce(function(s,r){return s+r.hrs},0)}}
+
+/* ---------- grafik SVG ---------- */
+function chart(rs,single){var ds=[];rs.forEach(function(r){if(ds.indexOf(r.iso)<0)ds.push(r.iso)});ds.sort();if(!ds.length)return '';
+ var W=760,H=230,pl=42,pt=12,pb=26,iw=W-pl-10,ih=H-pt-pb,bw=iw/ds.length,s='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;font:11px sans-serif">',i,tot=new Set(rs.map(function(r){return r.g.id})).size||1,lo=330,hi=1080;
+ for(i=0;i<=4;i++){var y=pt+ih*i/4,v=single?hi-(hi-lo)*i/4:tot-tot*i/4;s+='<line x1="'+pl+'" x2="'+(W-10)+'" y1="'+y+'" y2="'+y+'" stroke="#e1e8f0"/><text x="'+(pl-6)+'" y="'+(y+4)+'" text-anchor="end" fill="#5b6b7c">'+(single?hm(v):Math.round(v))+'</text>'}
+ ds.forEach(function(k,j){var cx=pl+bw*j+bw/2;s+='<text x="'+cx+'" y="'+(H-8)+'" text-anchor="middle" fill="#5b6b7c">'+k.slice(8)+'</text>';
+  if(!single){var n=rs.filter(function(r){return r.iso===k&&r.work}).length,h=ih*n/tot;s+='<rect x="'+(cx-bw*.35)+'" y="'+(pt+ih-h)+'" width="'+bw*.7+'" height="'+h+'" rx="3" fill="#1f6fe0"><title>'+k+': '+n+' hadir</title></rect>'}});
+ if(single){[['dm','#1f6fe0','Datang'],['pm','#14a05a','Pulang']].forEach(function(a){var pts=[];ds.forEach(function(k,j){var r=rs.filter(function(x){return x.iso===k})[0];if(r&&r[a[0]]!=null){var yy=pt+ih*(1-(Math.min(hi,Math.max(lo,r[a[0]]))-lo)/(hi-lo));pts.push([pl+bw*j+bw/2,yy,hm(r[a[0]]),k])}});
+  s+='<polyline fill="none" stroke="'+a[1]+'" stroke-width="2.5" points="'+pts.map(function(p){return p[0]+','+p[1]}).join(' ')+'"/>'+pts.map(function(p){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.5" fill="'+a[1]+'"><title>'+a[2]+' '+p[3]+': '+p[2]+'</title></circle>'}).join('')});
+  s+='<text x="'+(pl+6)+'" y="'+(pt+10)+'" fill="#1f6fe0">● Datang</text><text x="'+(pl+70)+'" y="'+(pt+10)+'" fill="#14a05a">● Pulang</text>'}
+ return s+'</svg>'}
+
+/* ---------- tampilan ---------- */
+var FL=[];
+function render(){var host=$('#anBody');if(!yms().length){host.innerHTML='<div class="pa-card">Belum ada log presensi. Impor dulu lewat menu <b>Impor Jam Presensi (PDF)</b> — dashboard akan terisi otomatis.</div>';return}
+ var d=collect(),a=agg(d.rows),single=!!$('#anPeg').value,h='';FL=d.flags;
+ $$('.pt-tab',$('#anView')).forEach(function(b){b.classList.toggle('on',b.getAttribute('data-an')===T)});
+ if(T==='dash'){h='<div class="an-k"><div class="an-c g"><b>'+a.full+'</b><span>Hari hadir lengkap</span></div><div class="an-c w"><b>'+a.late+'</b><span>Terlambat (setelah '+cfg().late+')</span></div><div class="an-c w"><b>'+a.early+'</b><span>Pulang cepat (sebelum '+cfg().early+')</span></div><div class="an-c"><b>'+hm(a.ad)+'</b><span>Rata-rata jam datang</span></div><div class="an-c"><b>'+hm(a.ap)+'</b><span>Rata-rata jam pulang</span></div><div class="an-c"><b>'+dur(a.hrs)+'</b><span>Total jam kerja</span></div><div class="an-c r"><b>'+d.flags.length+'</b><span>Perlu dicek</span></div></div><div class="pa-card"><h3>'+(single?'Jam datang &amp; pulang per tanggal':'Jumlah pegawai hadir per tanggal')+'</h3>'+chart(d.rows,single)+'</div>'}
+ else if(T==='cek'){h='<div class="pa-card"><h3><i class="fa-solid fa-triangle-exclamation"></i> Perlu Dicek ('+d.flags.length+')</h3><p style="font-size:12.5px">Koreksi jam langsung di daftar lalu klik Simpan — Rekap Absensi ikut terperbarui.</p>'+(d.flags.length?'<div class="an-w"><table class="an-t"><thead><tr><th>Pegawai</th><th>Tanggal</th><th>Temuan</th><th>Datang</th><th>Pulang</th><th></th></tr></thead><tbody>'+d.flags.slice(0,300).map(function(f,i){var p=f.iso.split('-');return '<tr><td>'+E(f.g.nama)+'</td><td>'+DN[new Date(f.iso+'T00:00:00').getDay()]+', '+p[2]+'-'+p[1]+'-'+p[0]+'</td><td style="text-align:left">'+E(f.msg)+'</td><td><input type="time" value="'+f.d+'" data-d="'+i+'"></td><td><input type="time" value="'+f.p+'" data-p="'+i+'"></td><td><button type="button" class="pa-b sm" data-fix="'+i+'">Simpan</button></td></tr>'}).join('')+'</tbody></table></div>':'<b style="color:#0b6b3a">✓ Tidak ada temuan janggal pada bulan ini.</b>')+'</div>'}
+ else{var by={};d.rows.forEach(function(r){(by[r.g.id]=by[r.g.id]||{g:r.g,r:[]}).r.push(r)});
+  var rows=Object.keys(by).map(function(k){var o=by[k],x=agg(o.r);return '<tr><td>'+E(o.g.nama)+'</td><td>'+E(o.g.nip||'')+'</td><td>'+x.full+'</td><td>'+x.inc+'</td><td>'+x.late+'</td><td>'+x.early+'</td><td>'+hm(x.ad)+'</td><td>'+hm(x.ap)+'</td><td>'+dur(x.hrs)+'</td></tr>'}).join('');
+  h='<div class="pa-card"><h3><i class="fa-solid fa-table"></i> Rekap Bulanan '+MN[+$('#anBln').value.slice(5)-1]+' '+$('#anBln').value.slice(0,4)+'</h3><div class="an-w" id="anRekap"><table class="an-t"><thead><tr><th>Nama</th><th>NIP</th><th>Hadir lengkap</th><th>Tidak lengkap</th><th>Terlambat</th><th>Pulang cepat</th><th>Rata² datang</th><th>Rata² pulang</th><th>Total jam kerja</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="pa-actions" style="margin-top:10px"><button type="button" class="pa-b" id="anPrint"><i class="fa-solid fa-print"></i> Cetak Rekap</button></div></div>'}
+ host.innerHTML=h}
+function printRekap(){var t=$('#anRekap');if(!t)return;var w=window.open('','_blank');if(!w){alert('Izinkan pop-up untuk mencetak rekap.');return}
+ w.document.write('<!doctype html><meta charset="utf-8"><title>Rekap Presensi</title><style>@page{size:A4 landscape;margin:12mm}body{font:12px Arial}h2{text-align:center;margin:0 0 4px}p{text-align:center;margin:0 0 10px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #333;padding:5px 6px;text-align:center}th{background:#e8eefc}td:first-child{text-align:left}</style><h2>REKAP PRESENSI BULANAN GURU &amp; TENAGA KEPENDIDIKAN</h2><p>'+E($('#anView h3').textContent)+' · Batas terlambat '+cfg().late+' · Pulang cepat sebelum '+cfg().early+'</p>'+t.innerHTML);w.document.close();setTimeout(function(){w.print()},300)}
+
+/* ---------- Ctrl+K ---------- */
+function cmds(){var c=[];$$('.sp-menu-btn').forEach(function(b){c.push({t:(b.textContent||'').trim(),k:'Menu',f:function(){b.click()}})});
+ c.push({t:'Cetak / Simpan PDF F4',k:'Aksi',f:function(){var a=$('.sp-menu-btn[data-view="absensi"]');if(a)a.click();setTimeout(function(){window.print()},150)}},{t:'Ganti mode gelap / terang',k:'Aksi',f:toggleDark},{t:'Atur / hapus PIN aplikasi',k:'Aksi',f:setPin},{t:'Mulai panduan interaktif',k:'Aksi',f:function(){if(window.TOUR)window.TOUR.start()}});
+ (state.guru||[]).forEach(function(g){c.push({t:g.nama,k:'Pegawai',f:function(){var a=$('.sp-menu-btn[data-view="absensi"]');if(a)a.click();var s=$('#tableSearch');if(s){s.value=g.nama.split(',')[0];resetTablePage();renderTable()}}})});((window.PROFILES&&window.PROFILES.list())||[]).forEach(function(p){c.push({t:'Profil: '+p.nama,k:'Profil',f:function(){window.PROFILES.apply(p.id)}})});return c}
+var CI=0,CL=[];
+function cshow(){var q=$('#cmdkIn').value.toLowerCase().split(/\s+/).filter(Boolean);CL=cmds().filter(function(x){return q.every(function(w){return x.t.toLowerCase().indexOf(w)>=0})}).slice(0,30);if(CI>=CL.length)CI=0;
+ $('#cmdkList').innerHTML=CL.map(function(x,i){return '<div class="it'+(i===CI?' on':'')+'" data-i="'+i+'"><span>'+E(x.t)+'</span><small>'+x.k+'</small></div>'}).join('')||'<div class="it">Tidak ditemukan</div>'}
+function copen(){$('#cmdk').classList.add('on');$('#cmdkIn').value='';CI=0;cshow();$('#cmdkIn').focus()}
+function cclose(){$('#cmdk').classList.remove('on')}
+function crun(i){var x=CL[i];cclose();if(x)x.f()}
+
+/* ---------- mode gelap & PIN ---------- */
+function toggleDark(){var on=document.documentElement.classList.toggle('dark');try{localStorage.setItem('modeGelap',on?'1':'0')}catch(e){}}
+async function hash(s){s='absen-gtk:'+s;try{if(window.crypto&&crypto.subtle){var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [].slice.call(new Uint8Array(b)).map(function(x){return pad(x.toString(16))}).join('')}}catch(e){}var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return 'd'+h}
+async function setPin(){var p=prompt('Masukkan PIN baru (4–8 angka).\nKosongkan lalu OK untuk MENGHAPUS PIN.');if(p===null)return;
+ if(p===''){localStorage.removeItem('pinHash');alert('PIN dihapus.');return}if(!/^\d{4,8}$/.test(p)){alert('PIN harus 4–8 angka.');return}localStorage.setItem('pinHash',await hash(p));sessionStorage.setItem('pinOK','1');alert('PIN aktif. Akan diminta saat aplikasi dibuka kembali (pengaman ringan, bukan enkripsi data).')}
+function lock(){var ph=localStorage.getItem('pinHash');if(!ph||sessionStorage.getItem('pinOK'))return;var d=document.createElement('div');d.id='pinLock';d.innerHTML='<div class="box"><h3 style="margin:0">🔒 Aplikasi Terkunci</h3><div style="font-size:12.5px;color:#5b6b7c">Masukkan PIN untuk membuka</div><input type="password" inputmode="numeric" maxlength="8" id="pinIn" autocomplete="off"><button type="button" class="pa-b" id="pinOk" style="width:100%">Buka</button><div id="pinErr" style="color:#b3261e;font-size:12px;margin-top:8px"></div></div>';document.body.appendChild(d);
+ async function go(){if(await hash($('#pinIn').value)===ph){sessionStorage.setItem('pinOK','1');d.remove()}else{$('#pinErr').textContent='PIN salah.';$('#pinIn').value=''}}
+ $('#pinOk').onclick=go;$('#pinIn').onkeydown=function(e){if(e.key==='Enter')go()};$('#pinIn').focus()}
+
+function fill(){var yl=yms(),b=$('#anBln'),cur=b.value;b.innerHTML=yl.map(function(y){return '<option value="'+y+'">'+MN[+y.slice(5)-1]+' '+y.slice(0,4)+'</option>'}).join('');b.value=yl.indexOf(cur)>=0?cur:(yl[yl.length-1]||'');
+ var p=$('#anPeg'),pc=p.value;p.innerHTML='<option value="">Seluruh pegawai</option>'+state.guru.filter(function(g){return state.presensi&&state.presensi[g.id]}).map(function(g){return '<option value="'+g.id+'">'+E(g.nama)+'</option>'}).join('');p.value=pc}
+
+function init(){var menu=$('.sp-menu'),main=$('.main');if(!menu||!main||$('#anView'))return;
+ try{if(localStorage.getItem('modeGelap')==='1')document.documentElement.classList.add('dark')}catch(e){}
+ var v=document.createElement('section');v.id='anView';v.innerHTML='<div class="pa-head"><div><h2>Dashboard Presensi</h2><p>Ringkasan, temuan janggal, dan rekap bulanan — otomatis dari log presensi yang sudah diimpor.</p></div></div><div class="pt-tabs"><button type="button" class="pt-tab on" data-an="dash"><i class="fa-solid fa-chart-column"></i> Dashboard</button><button type="button" class="pt-tab" data-an="cek"><i class="fa-solid fa-triangle-exclamation"></i> Perlu Dicek</button><button type="button" class="pt-tab" data-an="rekap"><i class="fa-solid fa-table"></i> Rekap Bulanan</button></div><div class="an-f"><div><div class="pdf-lb">Bulan</div><select class="pa-in" id="anBln"></select></div><div><div class="pdf-lb">Pegawai</div><select class="pa-in" id="anPeg"></select></div><div><div class="pdf-lb">Batas terlambat</div><input type="time" class="pa-in" id="anLate"></div><div><div class="pdf-lb">Pulang cepat sebelum</div><input type="time" class="pa-in" id="anEarly"></div></div><div id="anBody"></div>';main.appendChild(v);
+ var ab=document.createElement('button');ab.type='button';ab.className='sp-menu-btn';ab.setAttribute('data-ana','1');ab.innerHTML='<i class="fa-solid fa-chart-pie"></i><span>Dashboard Presensi</span>';var pb=$('[data-pres]',menu);if(pb&&pb.nextSibling)menu.insertBefore(ab,pb.nextSibling);else menu.appendChild(ab);
+ ab.addEventListener('click',function(){document.body.classList.remove('view-sptjm','view-pa','view-pdfsig','view-guide','view-pres');document.body.classList.add('view-ana');$$('.sp-menu-btn').forEach(function(b){b.classList.toggle('active',b===ab)});$('#anLate').value=cfg().late;$('#anEarly').value=cfg().early;fill();render();window.scrollTo(0,0)});
+ menu.addEventListener('click',function(e){var b=e.target.closest('.sp-menu-btn');if(b&&b!==ab){document.body.classList.remove('view-ana');ab.classList.remove('active')}},true);
+ v.addEventListener('click',function(e){var t=e.target.closest('[data-an]'),f=e.target.closest('[data-fix]');if(t){T=t.getAttribute('data-an');render()}
+  else if(e.target.closest('#anPrint'))printRekap();
+  else if(f){var i=+f.getAttribute('data-fix'),x=FL[i],tr=f.closest('tr'),dv=$('[data-d]',tr).value,pv=$('[data-p]',tr).value,pr=state.presensi[x.g.id]=state.presensi[x.g.id]||{},o=pr[x.iso]||{};pr[x.iso]={d:dv,p:pv,k:o.k||''};save();if(window.PRES)window.PRES.apply();render()}});
+ v.addEventListener('change',function(e){var id=e.target.id;if(id==='anLate'||id==='anEarly'){cfg()[id==='anLate'?'late':'early']=e.target.value||cfg()[id==='anLate'?'late':'early'];save()}if(id==='anBln'||id==='anPeg'||id==='anLate'||id==='anEarly')render()});
+ var k=document.createElement('div');k.id='cmdk';k.innerHTML='<div class="box"><input id="cmdkIn" placeholder="Ketik menu, nama pegawai, atau aksi…  (Esc untuk tutup)" autocomplete="off"><div class="li" id="cmdkList"></div></div>';document.body.appendChild(k);
+ k.addEventListener('mousedown',function(e){if(e.target===k)cclose();var it=e.target.closest('.it[data-i]');if(it){e.preventDefault();crun(+it.getAttribute('data-i'))}});
+ $('#cmdkIn').addEventListener('input',function(){CI=0;cshow()});
+ $('#cmdkIn').addEventListener('keydown',function(e){if(e.key==='ArrowDown'){CI=Math.min(CI+1,CL.length-1);cshow();e.preventDefault()}else if(e.key==='ArrowUp'){CI=Math.max(CI-1,0);cshow();e.preventDefault()}else if(e.key==='Enter'){crun(CI)}else if(e.key==='Escape')cclose()});
+ document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();copen()}});
+ [['🔎','Cari cepat (Ctrl+K)',152,copen],['🌓','Mode gelap / terang',100,toggleDark]].forEach(function(a){var b=document.createElement('button');b.type='button';b.className='fab2';b.textContent=a[0];b.title=a[1];b.style.bottom=a[2]+'px';b.addEventListener('click',a[3]);document.body.appendChild(b)});
+ lock()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+
+<style id="prof-style">
+#profView{display:none}body.view-prof #profView{display:block}
+body.view-prof .main>:not(#profView){display:none!important}
+body.view-prof .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){display:none!important}
+#profView .pa-card{margin-bottom:14px}
+.pf-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid var(--pa-line);border-radius:14px;background:#fff;padding:12px 14px;margin-bottom:10px}
+.pf-row.on{border-color:#0b9a5a;box-shadow:0 0 0 2px rgba(11,154,90,.18)}.pf-info{flex:1;min-width:200px;font-size:12.5px;line-height:1.55}.pf-info b{font-size:14px}
+.pf-th{display:flex;gap:6px}.pf-th img{height:42px;max-width:84px;object-fit:contain;border:1px solid #dde6ee;border-radius:8px;background:#fff;padding:2px}
+.pf-th span{height:42px;min-width:42px;border:1px dashed #cbd5e1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#8a97a8;padding:0 4px;text-align:center}
+.pf-badge{background:#0b9a5a;color:#fff;border-radius:999px;font-size:10.5px;padding:2px 8px;margin-left:6px}
+.pf-save{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.pf-save .pa-in{min-width:240px;flex:1}
+@media print{#profView{display:none!important}}
+</style>
+<script id="prof-module">
+(function(){'use strict';
+var PK='agtk_profiles_v1',SPK='sptjm_MuaraBakti01',PDK='agtk_pdfsig_v1';
+var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
+var E=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})};
+function rd(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+function store(){var s=rd(PK)||{};s.list=s.list||[];return s}
+function put(s){try{localStorage.setItem(PK,JSON.stringify(s));return true}catch(e){alert('Penyimpanan peramban penuh. Hapus profil lama atau gunakan gambar yang lebih kecil.');return false}}
+/* isi profil = kop/logo & data sekolah (SPTJM), kepala sekolah, TTD guru/kepsek, stempel + ukuran */
+function snap(){var sp=rd(SPK),pd=rd(PDK);return{kepsek:{nama:state.kepsek.nama,nip:state.kepsek.nip},sptjm:sp?{master:sp.master,kepsek:sp.kepsek}:null,pdfsig:pd}}
+function defName(){var sp=rd(SPK);return(sp&&sp.master&&sp.master.sekolah)||'Profil Sekolah'}
+function saveCur(name){var s=store(),ex=s.list.filter(function(x){return x.nama===name&&x.id!=='prev'})[0];
+ if(ex){if(!confirm('Profil “'+name+'” sudah ada. Perbarui dengan pengaturan saat ini?'))return null;ex.data=snap();ex.ts=Date.now()}else{ex={id:'p'+Date.now().toString(36),nama:name,ts:Date.now(),data:snap()};s.list.push(ex)}
+ s.active=ex.id;return put(s)?ex:null}
+function apply(id){var s=store(),p=s.list.filter(function(x){return x.id===id})[0];if(!p)return;
+ if(!confirm('Terapkan profil “'+p.nama+'”?\n\nKop/logo, kepala sekolah, tanda tangan, dan stempel yang sedang dipakai akan diganti, lalu halaman dimuat ulang. Pengaturan saat ini dicadangkan otomatis sebagai “Sebelum ganti profil”.\n(PDF yang sedang dibuka di menu Impor PDF akan terlepas.)'))return;
+ var d=p.data,pr=s.list.filter(function(x){return x.id==='prev'})[0],d0=snap();
+ if(pr){pr.data=d0;pr.ts=Date.now()}else s.list.push({id:'prev',nama:'↩ Sebelum ganti profil (otomatis)',ts:Date.now(),data:d0});
+ s.active=id;if(!put(s))return;
+ state.kepsek.nama=d.kepsek.nama;state.kepsek.nip=d.kepsek.nip;save();
+ if(d.sptjm){var sp=rd(SPK)||{};sp.master=d.sptjm.master;sp.kepsek=d.sptjm.kepsek;localStorage.setItem(SPK,JSON.stringify(sp))}
+ localStorage.setItem(PDK,JSON.stringify(d.pdfsig||{}));location.reload()}
+window.PROFILES={list:function(){return store().list},apply:apply};
+
+function th(src,lb){return src?'<img src="'+E(src)+'" title="'+lb+'" alt="'+lb+'">':'<span>'+lb+'<br>kosong</span>'}
+function render(){var s=store(),h=$('#pfList');
+ $('#pfName').value=$('#pfName').value||defName();
+ h.innerHTML=s.list.length?s.list.map(function(p){var d=p.data||{},im=(d.pdfsig&&d.pdfsig.imgs)||{},m=(d.sptjm&&d.sptjm.master)||{};
+  return '<div class="pf-row'+(s.active===p.id?' on':'')+'"><div class="pf-th">'+th(m.logo,'Logo')+th(im.guru,'TTD Guru')+th(im.kepsek,'TTD Kepsek')+th(im.stempel,'Stempel')+'</div><div class="pf-info"><b>'+E(m.sekolah||p.nama)+'</b>'+(s.active===p.id?'<span class="pf-badge">Aktif</span>':'')+'<br>Nama profil: '+E(p.nama)+'<br>Kepala sekolah: '+E(d.kepsek&&d.kepsek.nama)+' · NIP '+E(d.kepsek&&d.kepsek.nip)+'<br><small>Disimpan '+new Date(p.ts).toLocaleString('id-ID')+(m.kopMode==='img'?' · kop gambar':'')+'</small></div><div><button type="button" class="pa-b sm" data-pfa="'+p.id+'"><i class="fa-solid fa-right-left"></i> Terapkan</button> <button type="button" class="pa-b sm alt" data-pfd="'+p.id+'"><i class="fa-solid fa-trash"></i></button></div></div>'}).join(''):'<p style="font-size:13px">Belum ada profil. Atur kop/logo (menu Cetak SPTJM), kepala sekolah, serta TTD &amp; stempel (menu Impor PDF &amp; TTD), lalu simpan sebagai profil di atas.</p>'}
+
+function init(){var menu=$('.sp-menu'),main=$('.main');if(!menu||!main||$('#profView'))return;
+ var v=document.createElement('section');v.id='profView';v.innerHTML='<div class="pa-head"><div><h2>Profil Sekolah</h2><p>Simpan kop/logo, kepala sekolah, tanda tangan, dan stempel sebagai profil — ganti sekolah dalam satu klik.</p></div></div>'+
+ '<div class="pa-card"><h3><i class="fa-solid fa-floppy-disk"></i> Simpan pengaturan saat ini sebagai profil</h3><div class="pf-save"><div style="flex:1"><div class="pdf-lb">Nama profil</div><input class="pa-in" id="pfName" placeholder="mis. SDN Muara Bakti 01"></div><button type="button" class="pa-b" id="pfSave"><i class="fa-solid fa-floppy-disk"></i> Simpan Profil</button></div><div class="pa-sub" style="margin-top:8px">Yang ikut tersimpan: data &amp; kop/logo sekolah, kepala sekolah (nama &amp; NIP), TTD guru, TTD kepala sekolah, stempel, dan ukurannya. Daftar pegawai &amp; jam absensi tidak ikut.</div></div>'+
+ '<div class="pa-card"><h3><i class="fa-solid fa-school"></i> Profil tersimpan</h3><div id="pfList"></div><div class="pa-actions" style="margin-top:6px"><button type="button" class="pa-b alt" id="pfExp"><i class="fa-solid fa-file-export"></i> Ekspor Profil (.json)</button><button type="button" class="pa-b alt" id="pfImp"><i class="fa-solid fa-file-import"></i> Impor Profil (.json)</button><input type="file" id="pfFile" accept=".json,application/json" style="display:none"></div><div id="pfMsg" class="pdf-msg"></div></div>';main.appendChild(v);
+ var pb=document.createElement('button');pb.type='button';pb.className='sp-menu-btn';pb.setAttribute('data-prof','1');pb.innerHTML='<i class="fa-solid fa-school"></i><span>Profil Sekolah</span>';var gd=$('[data-guide]',menu);if(gd)menu.insertBefore(pb,gd);else menu.appendChild(pb);
+ pb.addEventListener('click',function(){document.body.classList.remove('view-sptjm','view-pa','view-pdfsig','view-guide','view-pres','view-ana');document.body.classList.add('view-prof');$$('.sp-menu-btn').forEach(function(b){b.classList.toggle('active',b===pb)});render();window.scrollTo(0,0)});
+ menu.addEventListener('click',function(e){var b=e.target.closest('.sp-menu-btn');if(b&&b!==pb){document.body.classList.remove('view-prof');pb.classList.remove('active')}},true);
+ function msg(m,bad){var e=$('#pfMsg');e.textContent=m;e.className='pdf-msg'+(bad?' bad':'')}
+ v.addEventListener('click',function(e){var a=e.target.closest('[data-pfa]'),d=e.target.closest('[data-pfd]');
+  if(a)apply(a.getAttribute('data-pfa'));
+  else if(d){var s=store(),p=s.list.filter(function(x){return x.id===d.getAttribute('data-pfd')})[0];if(p&&confirm('Hapus profil “'+p.nama+'”?')){s.list=s.list.filter(function(x){return x!==p});if(s.active===p.id)s.active=null;put(s);render()}}
+  else if(e.target.closest('#pfSave')){var n=$('#pfName').value.trim();if(!n){msg('Isi nama profil terlebih dahulu.',1);return}var r=saveCur(n);if(r){msg('Profil “'+n+'” tersimpan.');render()}}
+  else if(e.target.closest('#pfExp')){var s2=store(),L=s2.list.filter(function(x){return x.id!=='prev'});if(!L.length){msg('Belum ada profil untuk diekspor.',1);return}var a2=document.createElement('a');a2.href=URL.createObjectURL(new Blob([JSON.stringify({app:'agtk-profil',list:L})],{type:'application/json'}));a2.download='profil_sekolah.json';document.body.appendChild(a2);a2.click();a2.remove();msg('Profil diekspor ('+L.length+'). Bagikan file ini untuk dipakai di perangkat lain.')}
+  else if(e.target.closest('#pfImp'))$('#pfFile').click()});
+ $('#pfFile').addEventListener('change',function(e){var f=e.target.files[0];e.target.value='';if(!f)return;var fr=new FileReader();fr.onload=function(){try{var o=JSON.parse(fr.result);if(!o||!Array.isArray(o.list))throw 0;var s=store(),n=0;o.list.forEach(function(p){if(!p||!p.data||!p.data.kepsek||p.id==='prev')return;var nm=String(p.nama||'Profil impor'),dup=s.list.some(function(x){return x.nama===nm});s.list.push({id:'p'+Date.now().toString(36)+n,nama:dup?nm+' (impor)':nm,ts:Date.now(),data:p.data});n++});if(!n)throw 0;if(put(s)){msg(n+' profil diimpor.');render()}}catch(x){msg('File bukan profil yang valid.',1)}};fr.readAsText(f)})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+
+<style id="tour-style">
+#tourOv{position:fixed;inset:0;z-index:300000;display:none}#tourOv.on{display:block}
+#tourSpot{position:fixed;border-radius:14px;border:2px solid #ffd54a;box-shadow:0 0 0 9999px rgba(5,15,40,.66),0 0 22px 4px rgba(255,213,74,.55);transition:all .3s ease;pointer-events:none;animation:tourPulse 1.6s infinite}
+@keyframes tourPulse{50%{border-color:#fff}}
+#tourBox{position:fixed;width:330px;max-width:92vw;background:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 18px 50px rgba(0,0,0,.45);font-size:13.5px;line-height:1.6;color:#10223f;transition:all .3s ease}
+#tourBox h4{margin:0 0 6px;font-size:15.5px}#tourBox .tn{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px}
+#tourBox .tp{font-size:11.5px;color:#6b7a8c}#tourBox button{border:0;border-radius:10px;padding:8px 14px;font:700 12.5px inherit;font-family:inherit;cursor:pointer}
+#tourBox .nx{background:#1f6fe0;color:#fff}#tourBox .pv{background:#e8eefc;color:#12296b}#tourBox .sk{background:none;color:#6b7a8c;padding:8px 4px}
+.tdots{display:flex;gap:4px;margin-top:10px}.tdots i{height:5px;flex:1;border-radius:3px;background:#dbe4f0}.tdots i.on{background:#1f6fe0}
+@media print{#tourOv{display:none!important}}
+</style>
+<script id="tour-module">
+(function(){'use strict';
+var KEY='agtk_tour_done_v1',$=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
+var ST=[
+ {t:'.sp-menu',title:'Selamat datang 👋',text:'Semua fitur ada di menu ini. Ikuti panduan singkat berikut — Anda bisa melewatinya kapan saja.'},
+ {t:'.sp-pair',title:'1. Siapkan data pegawai',text:'Klik <b>Template</b> untuk mengunduh format Excel, isi daftar pegawai, lalu klik <b>Impor Excel</b> untuk memasukkannya.'},
+ {m:'Impor Jam Presensi',t:'#prDrop',title:'2. Impor jam presensi',text:'Seret PDF <b>Log Record Data Presensi</b> ke kotak ini. Jam datang &amp; pulang otomatis terisi ke Rekap sesuai tanggal dan minggunya.'},
+ {m:'Dashboard Presensi',t:'#anView .pt-tabs',title:'3. Pantau lewat Dashboard',text:'Lihat ringkasan &amp; grafik, daftar <b>Perlu Dicek</b> (jam janggal bisa langsung dikoreksi), dan <b>Rekap Bulanan</b> yang bisa dicetak.'},
+ {m:'Absensi Manual',t:'.table-toolbar',title:'4. Rekap Absensi Manual',text:'Periksa jamnya. Gunakan <b>Isi Jam Otomatis</b> / <b>Kosongkan Jam</b>, lalu tombol hijau <b>Cetak / Simpan PDF F4</b> untuk mencetak F4 landscape.'},
+ {m:'Cetak SPTJM',t:'#spDownload',title:'5. Cetak SPTJM',text:'Lengkapi data sekolah &amp; isian surat di halaman ini, lalu klik <b>Unduh Word (F4)</b>.'},
+ {m:'Impor PDF',t:'#pdfView .pdf-side',title:'6. Tanda tangan &amp; stempel',text:'Unggah <b>TTD guru</b>, <b>TTD kepala sekolah</b>, dan <b>stempel</b> sekali saja. Tab Harian, Bulanan, dan Penggabungan memakainya otomatis; file gabungan terunduh dengan nama Nama_NIP.'},
+ {m:'Profil Sekolah',t:'#pfName',title:'7. Simpan sebagai profil',text:'Beri nama lalu <b>Simpan Profil</b>. Berganti sekolah cukup klik <b>Terapkan</b> pada profil yang tersimpan.'},
+ {t:'.fab2',title:'8. Jalan pintas',text:'Tombol 🔎 (atau <b>Ctrl+K</b>) mencari menu, nama pegawai, dan aksi. Tombol 🌓 mengganti mode gelap/terang. Panduan lengkap ada di menu <b>Panduan Penggunaan</b>.'}
+];
+var i=0,on=false,ov,sp,bx;
+function menuBtn(txt){return $$('.sp-menu-btn').filter(function(b){return (b.textContent||'').indexOf(txt)>=0})[0]}
+function vis(e){if(!e)return null;var r=e.getBoundingClientRect();return(r.width>2&&r.height>2)?r:null}
+async function show(n){i=n;var s=ST[i];if(s.m){var b=menuBtn(s.m);if(b)b.click();await new Promise(function(r){setTimeout(r,380)})}
+ var el=$(s.t);if(el&&vis(el))el.scrollIntoView({block:'center',behavior:'instant'});await new Promise(function(r){setTimeout(r,120)});
+ var r=vis($(s.t)),W=innerWidth,H=innerHeight;
+ bx.innerHTML='<h4>'+s.title+'</h4><div>'+s.text+'</div><div class="tdots">'+ST.map(function(_,k){return '<i'+(k<=i?' class="on"':'')+'></i>'}).join('')+'</div><div class="tn"><button type="button" class="sk" data-t="sk">'+(i<ST.length-1?'Lewati':'')+'</button><span class="tp">'+(i+1)+' / '+ST.length+'</span><span>'+(i>0?'<button type="button" class="pv" data-t="pv">‹ Kembali</button> ':'')+'<button type="button" class="nx" data-t="nx">'+(i<ST.length-1?'Lanjut ›':'Selesai ✓')+'</button></span></div>';
+ if(r){var p=6;sp.style.cssText='left:'+(r.left-p)+'px;top:'+(r.top-p)+'px;width:'+(r.width+2*p)+'px;height:'+(r.height+2*p)+'px'}else sp.style.cssText='left:'+W/2+'px;top:'+H/2+'px;width:0;height:0';
+ var bw=Math.min(330,W*.92),bh=bx.offsetHeight,x,y;
+ if(!r){x=(W-bw)/2;y=(H-bh)/2}else if(r.right+bw+24<W){x=r.right+18;y=r.top}else if(r.bottom+bh+24<H){x=r.left;y=r.bottom+16}else if(r.top-bh-24>0){x=r.left;y=r.top-bh-16}else{x=(W-bw)/2;y=Math.max(12,H-bh-16)}
+ bx.style.left=Math.max(10,Math.min(x,W-bw-10))+'px';bx.style.top=Math.max(10,Math.min(y,H-bh-10))+'px'}
+function end(done){on=false;ov.classList.remove('on');try{localStorage.setItem(KEY,'1')}catch(e){}if(done){var a=menuBtn('Absensi Manual');if(a)a.click();scrollTo(0,0)}}
+function start(){if(on)return;on=true;ov.classList.add('on');show(0)}
+function init(){if($('#tourOv'))return;ov=document.createElement('div');ov.id='tourOv';ov.innerHTML='<div id="tourSpot"></div><div id="tourBox"></div>';document.body.appendChild(ov);sp=$('#tourSpot');bx=$('#tourBox');
+ ov.addEventListener('click',function(e){var t=e.target.closest('[data-t]');if(!t)return;var a=t.getAttribute('data-t');if(a==='nx'){if(i<ST.length-1)show(i+1);else end(true)}else if(a==='pv'){if(i>0)show(i-1)}else if(a==='sk')end(false)});
+ document.addEventListener('keydown',function(e){if(!on)return;if(e.key==='Escape')end(false);else if(e.key==='ArrowRight'||e.key==='Enter'){e.preventDefault();if(i<ST.length-1)show(i+1);else end(true)}else if(e.key==='ArrowLeft'&&i>0)show(i-1)});
+ addEventListener('resize',function(){if(on)show(i)});
+ document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#tourStart'))start()});
+ window.TOUR={start:start};
+ var fresh=false;try{fresh=!localStorage.getItem(KEY)}catch(e){}
+ if(fresh){var tries=0,w=setInterval(function(){tries++;if(!$('#pinLock')&&$('.sp-menu')){clearInterval(w);setTimeout(start,700)}else if(tries>120)clearInterval(w)},500)}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
