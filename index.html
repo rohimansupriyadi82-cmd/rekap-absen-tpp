@@ -633,8 +633,8 @@ const months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus'
 const weekdays=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 /* Jadwal khusus hari Sabtu (berlaku untuk semua pegawai): datang 06:30, pulang 12:00 */
 const SABTU={datang:'06:30',pulang:'12:00'};
-/* Setelah Log Presensi diimpor, pegawai yang tidak punya data log tampil KOSONG (bukan jadwal bawaan) agar tidak tampak ikut terisi. Sabtu selalu 06:30-12:00. force=true: pakai jadwal (tombol Isi jam default). */
-function defJam(g,day,force){if(day==='Sabtu')return SABTU;if(!force&&state.presLog&&state.presLog.length)return{datang:'',pulang:''};return{datang:g.datang||'06:30',pulang:g.pulang||'14:00'}}
+/* Jam datang/pulang yang tidak ada di log presensi dibiarkan KOSONG (tidak diisi otomatis), kecuali hari Sabtu yang selalu 06:30-12:00. Kosong dapat dilengkapi lewat menu "Edit Jam Kosong". force=true hanya dipakai tombol "Isi Jam Otomatis" (aksi manual): pakai jadwal pegawai. */
+function defJam(g,day,force){if(day==='Sabtu')return SABTU;if(force)return{datang:g.datang||'06:30',pulang:g.pulang||'14:00'};return{datang:'',pulang:''}}
 const defaultStaff=[
 {nama:"ROHIMAH, S.Pd",datang:"10:00",pulang:"17:30"},
 {nama:"TUTI ALAWIYAH, S.Pd",datang:"06:30",pulang:"14:00"},
@@ -679,7 +679,7 @@ function renderTable(){
  let body='';
  visible.forEach((g,idx)=>{let cells='';state.hariAktif.forEach(day=>{
   const key=`${g.id}_${day}`,entry=state.attendance[key]||{},datang=entry.datang??defJam(g,day).datang,pulang=entry.pulang??defJam(g,day).pulang;
-  cells+=`<td><input class="time-cell" type="time" value="${datang}" onchange="setTime('${key}','datang',this.value)"></td><td><input class="time-cell" type="time" value="${pulang}" onchange="setTime('${key}','pulang',this.value)"></td><td class="sign-cell"></td>`;
+  cells+=`<td><input class="time-cell${datang?'':' is-empty'}" type="time" value="${datang}" onchange="setTime('${key}','datang',this.value)"></td><td><input class="time-cell${pulang?'':' is-empty'}" type="time" value="${pulang}" onchange="setTime('${key}','pulang',this.value)"></td><td class="sign-cell"></td>`;
  });const nomor=printAllRows?idx+1:(currentPage-1)*PAGE_SIZE+idx+1;body+=`<tr><td>${nomor}</td><td>${esc(g.nama)}</td>${cells}</tr>`});
  if(!filtered.length)body=`<tr><td colspan="${2+state.hariAktif.length*3}">Tidak ada data pegawai yang cocok.</td></tr>`;
  document.getElementById('tableBody').innerHTML=body;
@@ -2533,7 +2533,7 @@ function init(){var menu=$('.sp-menu'),main=$('.main');if(!menu||!main||$('#pres
   var g=sel==='new'?'new':state.guru.filter(function(x){return String(x.id)===sel})[0];if(!g)return;o.done=commit(o,g);paint();say('Jam presensi '+o.nama+' sudah diterapkan ke Rekap Absensi.')});
  /* ganti periode/hari aktif → isi ulang otomatis dari data presensi; ubah manual tersimpan per tanggal */
  ['bulan','tahun','minggu'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('change',applyPeriode)});var dys=document.getElementById('days');if(dys)dys.addEventListener('change',applyPeriode);
- var st0=window.setTime;window.setTime=function(k,f,val){st0.apply(this,arguments);try{ensure();var m=/^(\d+)_(.+)$/.exec(k);if(!m)return;var pr=state.presensi[m[1]],dt=cur()[m[2]];if(pr&&dt){var e=pr[dt]=pr[dt]||{};e[f==='datang'?'d':'p']=val;save()}}catch(x){}};
+ var st0=window.setTime;window.setTime=function(k,f,val){st0.apply(this,arguments);try{ensure();var m=/^(\d+)_(.+)$/.exec(k);if(!m)return;var pr=state.presensi[m[1]],dt=cur()[m[2]];if(pr&&dt&&m[2]!=='Sabtu'){var e=pr[dt]=pr[dt]||{};e[f==='datang'?'d':'p']=val;save()}}catch(x){}};
  ensure();purgeSalah();renderSaved();$('#prReset').addEventListener('click',function(){if(!confirm('Hapus SEMUA hasil impor Log Presensi (daftar log, jam hasil impor, dan jam di tabel Rekap)? Daftar pegawai, pengaturan, dan menu lain tidak berubah. Setelah itu impor ulang file log yang benar.'))return;state.presLog=[];state.presensi={};state.attendance={};RES.length=0;save();renderTable();paint();say('Hasil impor dibersihkan. Silakan impor ulang file Log Presensi.')});if(state.guru&&Object.keys(state.presensi).length)applyPeriode()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
@@ -3449,6 +3449,201 @@ body .main section>.pa-head p,body .main section>.pa-head p b{color:#e4f0ff!impo
 <script id="tema-referensi-v7-js">
 (function(){function add(){if(document.getElementById('v7Top'))return;var b=document.createElement('button');b.id='v7Top';b.type='button';b.title='Kembali ke atas';b.setAttribute('aria-label','Kembali ke atas');b.innerHTML='<i class="fa-solid fa-arrow-up"></i>';b.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'})});document.body.appendChild(b)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add()})();
+</script>
+
+<style id="editjam-style">
+/* ===== Menu "Edit Jam Kosong" — tampilan edit massal jam datang & pulang ===== */
+#ejView{display:none}
+body.view-editjam #ejView{display:block}
+body.view-editjam .main>:not(#ejView){display:none!important}
+body.view-editjam .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){display:none!important}
+#ejView .pa-card{margin-bottom:14px}
+.ej-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+.ej-f .pa-in{width:100%}
+.ej-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.ej-chip{border:1px solid #cfe0f7;background:#fff;color:#12296b;border-radius:999px;padding:8px 15px;font:700 12px inherit;font-family:inherit;cursor:pointer}
+.ej-chip b{margin-left:4px;opacity:.85}
+.ej-chip.on{background:#1556c0;border-color:#1556c0;color:#fff}
+.ej-bulk{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:14px;padding-top:14px;border-top:1px dashed #d3e0f1}
+.ej-bulk .pa-in{width:128px;min-width:0}
+.ej-bulk .ej-hint{flex:1 1 220px;font-size:11.5px;color:#5b6b7c;line-height:1.5}
+.ej-bulk{align-items:flex-start}
+.ej-bk{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.ej-days{display:flex;gap:7px;flex-wrap:wrap}
+.ej-dy{display:inline-flex;align-items:center;gap:7px;border:1px solid #cfe0f7;background:#fff;color:#12296b;border-radius:999px;padding:8px 13px;font:700 12px inherit;font-family:inherit;cursor:pointer;user-select:none}
+.ej-dy input{width:15px;height:15px;margin:0;accent-color:#1556c0}
+.ej-dy.on{background:#e3eeff;border-color:#4b8ae8}
+#ejView label.ej-dy{color:#12296b!important;font-size:13px!important;font-weight:700!important;letter-spacing:0!important}
+#ejView label.ej-dy.on{color:#0a2a6b!important}
+.ej-lnk{border:0;background:none;color:#1556c0;font:700 12px inherit;font-family:inherit;cursor:pointer;padding:8px 4px;text-decoration:underline}
+.ej-wrap{max-height:62vh;overflow:auto;border:1px solid #dbe6f3;border-radius:12px;background:#fff}
+.ej-t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;min-width:680px}
+.ej-t th{position:sticky;top:0;z-index:2;background:#eaf2ff;color:#12296b;padding:10px;text-align:center;font-weight:800;border-bottom:1px solid #cfe0f7;white-space:nowrap}
+.ej-t td{padding:7px 10px;border-bottom:1px solid #e8eef6;text-align:center;white-space:nowrap;vertical-align:middle}
+.ej-t th.nm,.ej-t td.nm{text-align:left}
+.ej-t td.nm{font-weight:700;color:#142d5a;white-space:normal;min-width:190px}
+.ej-t td.hr{font-weight:700;color:#234c46}.ej-t td.hr small{display:block;font-weight:500;color:#7a8ba0;font-size:11px}
+.ej-t tr.gs td{border-top:2px solid #cfe0f7}
+.ej-t tr.emp td{background:#fffaf0}
+.ej-t tr.dty td{background:#f1f7ff}
+.ej-t input[type=time]{width:116px;border:1px solid #d3deec;border-radius:9px;padding:8px;font:inherit;font-size:13px;color:#1c355c;background:#fff}
+.ej-t input[type=time].e{background:#fff4d6;border-color:#eec364}
+.ej-t input[type=time].d{background:#e7f1ff;border-color:#4b8ae8}
+.ej-bd{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;margin:1px 2px}
+.ej-bd.ok{background:#e1f6e8;color:#0b6b3a}.ej-bd.no{background:#ffe3b3;color:#8a4b00}.ej-bd.pt{background:#fff1cc;color:#7a5600}.ej-bd.df{background:#dfeaff;color:#12296b}
+.ej-bar{position:sticky;bottom:12px;z-index:6;display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:#fff;border:1px solid #cfe0f7;border-radius:16px;padding:12px 14px;box-shadow:0 10px 28px rgba(15,50,110,.18)}
+.ej-bar .ej-info{flex:1 1 200px;font-size:12.5px;color:#334d70;font-weight:600}
+.ej-bar .pa-b:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.ej-pill{margin-left:auto;min-width:22px;padding:2px 7px;border-radius:999px;background:#ffb020;color:#3d2600;font-size:11px;font-weight:800;text-align:center}
+.time-cell.is-empty{background:#fff8e6!important;border-color:#f0c26a!important}
+@media(max-width:700px){.ej-t input[type=time]{width:100px}.ej-bar{bottom:6px}}
+@media print{#ejView{display:none!important}.time-cell.is-empty{background:transparent!important;border:0!important}}
+</style>
+<script id="editjam-module">
+(function(){'use strict';
+var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
+var E=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})};
+var MS=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+var VIEWS=['view-sptjm','view-pa','view-pdfsig','view-guide','view-pres','view-ana','view-prof'];
+var DR={},FLT='all',BDAYS=[];/* DR = perubahan yang belum disimpan: {"idPegawai_Hari":{datang,pulang}} */
+
+/* tanggal tiap hari pada minggu yang dipilih (aturan sama dengan modul Impor Presensi) */
+function mon1(y,m){var d=new Date(y,m,1);if(d.getDay()===0)d=new Date(y,m,2);return new Date(y,m,d.getDate()-(d.getDay()-1))}
+function weekDates(){var P=state.periode,m=months.indexOf(P.bulan),y=+P.tahun,w=+P.minggu||1,M=mon1(y,m),r={};
+ M=new Date(M.getFullYear(),M.getMonth(),M.getDate()+7*(w-1));
+ weekdays.forEach(function(n,i){var d=new Date(M.getFullYear(),M.getMonth(),M.getDate()+i);r[n]=d.getMonth()===m?d:null});return r}
+/* nilai yang sedang tampil di tabel Rekap (sama persis dengan renderTable) */
+function eff(g,day){var a=(state.attendance||{})[g.id+'_'+day]||{},d=defJam(g,day);return{datang:a.datang!=null?a.datang:d.datang,pulang:a.pulang!=null?a.pulang:d.pulang}}
+function cur(g,day){return DR[g.id+'_'+day]||eff(g,day)}
+function st(d,p){return d&&p?['ok','Lengkap']:(!d&&!p?['no','Kosong']:['pt',d?'Hanya datang':'Hanya pulang'])}
+function dirtyN(){return Object.keys(DR).length}
+function gById(id){return state.guru.filter(function(x){return String(x.id)===String(id)})[0]}
+function msg(m,bad){var e=$('#ejMsg');if(!e)return;e.textContent=m||'';e.className='pdf-msg'+(bad?' bad':'')}
+
+/* lencana jumlah isian kosong pada tombol menu */
+function emptyCount(){var n=0;(state.guru||[]).forEach(function(g){(state.hariAktif||[]).forEach(function(day){var v=eff(g,day);if(!(v.datang&&v.pulang))n++})});return n}
+function badge(){var b=$('[data-editjam]'),p=b&&$('.ej-pill',b);if(!p)return;var n=emptyCount();p.textContent=n>99?'99+':n;p.style.display=n?'':'none'}
+
+function kpi(){var t=0,ok=0,n=dirtyN();
+ (state.guru||[]).forEach(function(g){state.hariAktif.forEach(function(day){t++;var v=cur(g,day);if(v.datang&&v.pulang)ok++})});
+ $('#ejK').innerHTML='<div class="an-c"><b>'+t+'</b><span>Total isian (pegawai × hari)</span></div><div class="an-c g"><b>'+ok+'</b><span>Datang &amp; pulang lengkap</span></div><div class="an-c w"><b>'+(t-ok)+'</b><span>Kosong / belum lengkap</span></div><div class="an-c r"><b>'+n+'</b><span>Perubahan belum disimpan</span></div>';
+ var sv=$('#ejSave');if(sv)sv.disabled=!n;var ca=$('#ejCancel');if(ca)ca.disabled=!n;
+ var inf=$('#ejInfo');if(inf)inf.innerHTML=n?'<i class="fa-solid fa-circle-exclamation" style="color:#c27a00"></i> '+n+' isian diubah &mdash; tekan <b>Simpan Perubahan</b> agar tersimpan.':'<i class="fa-regular fa-circle-check" style="color:#0b7a46"></i> Tidak ada perubahan yang tertunda.';
+ var nn=$('#ejN');if(nn)nn.textContent=n?'('+n+')':''}
+
+function paint(){
+ var P=state.periode,ds=$('#ejDay'),dv=ds.value;
+ $('#ejM').value=P.bulan;$('#ejY').value=P.tahun;$('#ejW').value=P.minggu;
+ ds.innerHTML='<option value="">Semua hari aktif</option>'+state.hariAktif.map(function(d){return '<option value="'+E(d)+'">'+E(d)+'</option>'}).join('');
+ ds.value=state.hariAktif.indexOf(dv)>=0?dv:'';
+ var q=($('#ejQ').value||'').toLowerCase().trim(),dayF=ds.value,D=weekDates(),all=[];
+ state.guru.forEach(function(g){if(q&&g.nama.toLowerCase().indexOf(q)<0)return;
+  state.hariAktif.forEach(function(day){if(dayF&&day!==dayF)return;all.push({g:g,day:day,v:cur(g,day),dt:D[day]})})});
+ var inc=all.filter(function(r){return !(r.v.datang&&r.v.pulang)}),list=FLT==='kosong'?inc:all;
+ BDAYS=BDAYS.filter(function(d){return state.hariAktif.indexOf(d)>=0});
+ $('#ejBDays').innerHTML=state.hariAktif.length?state.hariAktif.map(function(d){var on=BDAYS.indexOf(d)>=0;return '<label class="ej-dy'+(on?' on':'')+'"><input type="checkbox" data-bday="'+E(d)+'"'+(on?' checked':'')+'> '+E(d)+'</label>'}).join(''):'<span class="pa-sub">Belum ada hari aktif.</span>';
+ $('#ejChips').innerHTML='<button type="button" class="ej-chip'+(FLT==='all'?' on':'')+'" data-flt="all"><i class="fa-solid fa-list"></i> Semua data<b>'+all.length+'</b></button><button type="button" class="ej-chip'+(FLT==='kosong'?' on':'')+'" data-flt="kosong"><i class="fa-solid fa-triangle-exclamation"></i> Hanya yang kosong / belum lengkap<b>'+inc.length+'</b></button>';
+ var prev=null,h='';
+ list.forEach(function(r){var k=r.g.id+'_'+r.day,s=st(r.v.datang,r.v.pulang),dirty=!!DR[k],gs=prev!==r.g.id;prev=r.g.id;
+  var dl=r.dt?('<small>'+('0'+r.dt.getDate()).slice(-2)+' '+MS[r.dt.getMonth()]+' '+r.dt.getFullYear()+'</small>'):'<small>di luar bulan terpilih</small>';
+  h+='<tr data-r="1" data-g="'+E(r.g.id)+'" data-day="'+E(r.day)+'" class="'+(gs?'gs ':'')+(s[0]!=='ok'?'emp ':'')+(dirty?'dty':'')+'"><td class="nm">'+E(r.g.nama)+'</td><td class="hr">'+E(r.day)+dl+'</td>'+
+   '<td><input type="time" data-f="datang" aria-label="Jam datang '+E(r.g.nama)+' '+E(r.day)+'" value="'+E(r.v.datang)+'"></td><td><input type="time" data-f="pulang" aria-label="Jam pulang '+E(r.g.nama)+' '+E(r.day)+'" value="'+E(r.v.pulang)+'"></td><td class="stc"></td></tr>'});
+ if(!state.guru.length)h='<tr><td colspan="5" style="padding:22px;color:#5b6b7c">Belum ada data pegawai.</td></tr>';
+ else if(!state.hariAktif.length)h='<tr><td colspan="5" style="padding:22px;color:#5b6b7c">Belum ada hari aktif. Aktifkan hari pada menu Absensi Manual GTK.</td></tr>';
+ else if(!list.length)h='<tr><td colspan="5" style="padding:22px;color:#0b6b3a;font-weight:700">'+(FLT==='kosong'?'Semua isian pada filter ini sudah lengkap.':'Tidak ada data yang cocok.')+'</td></tr>';
+ $('#ejBody').innerHTML=h;
+ $$('#ejBody tr[data-r]').forEach(function(tr){mark(tr)});
+ kpi()}
+
+/* perbarui warna kolom, kelas baris, dan lencana status satu baris */
+function mark(tr){var g=gById(tr.getAttribute('data-g')),day=tr.getAttribute('data-day'),di=$('[data-f="datang"]',tr),pi=$('[data-f="pulang"]',tr);if(!g)return;
+ var b=eff(g,day),s=st(di.value,pi.value),dd=di.value!==b.datang,dp=pi.value!==b.pulang;
+ di.classList.toggle('e',!di.value);pi.classList.toggle('e',!pi.value);di.classList.toggle('d',dd);pi.classList.toggle('d',dp);
+ tr.classList.toggle('emp',s[0]!=='ok');tr.classList.toggle('dty',dd||dp);
+ $('.stc',tr).innerHTML='<span class="ej-bd '+s[0]+'">'+s[1]+'</span>'+((dd||dp)?'<span class="ej-bd df">Diubah</span>':'')}
+function touch(tr){var g=gById(tr.getAttribute('data-g')),day=tr.getAttribute('data-day');if(!g)return;
+ var nv={datang:$('[data-f="datang"]',tr).value,pulang:$('[data-f="pulang"]',tr).value},b=eff(g,day),k=g.id+'_'+day;
+ if(nv.datang===b.datang&&nv.pulang===b.pulang)delete DR[k];else DR[k]=nv;
+ mark(tr);kpi();msg('')}
+
+function saveAll(){var ks=Object.keys(DR);if(!ks.length)return;
+ ks.forEach(function(k){var d=DR[k];window.setTime(k,'datang',d.datang);window.setTime(k,'pulang',d.pulang)});
+ DR={};save();if(window.renderTable)window.renderTable();badge();paint();
+ var m=ks.length+' isian jam berhasil disimpan ke Rekap Absensi.';msg(m);notify(m)}
+function cancelAll(){if(!dirtyN())return;if(!confirm('Batalkan '+dirtyN()+' perubahan yang belum disimpan?'))return;DR={};paint();msg('Perubahan dibatalkan.')}
+function bulk(andSave){var bd=$('#ejBD').value,bp=$('#ejBP').value;
+ if(!BDAYS.length){msg('Pilih dulu hari yang ingin diisi (centang satu atau lebih hari).',1);return}
+ if(!bd&&!bp){msg('Isi jam datang dan/atau jam pulang terlebih dahulu.',1);return}
+ var n=0;$$('#ejBody tr[data-r]').forEach(function(tr){if(BDAYS.indexOf(tr.getAttribute('data-day'))<0)return;
+  var di=$('[data-f="datang"]',tr),pi=$('[data-f="pulang"]',tr),ch=false;
+  if(bd&&!di.value){di.value=bd;ch=true}if(bp&&!pi.value){pi.value=bp;ch=true}if(ch){n++;touch(tr)}});
+ if(andSave&&dirtyN()){var tot=dirtyN();saveAll();msg(tot+' isian (hari '+BDAYS.join(', ')+') berhasil diisi dan disimpan.');return}
+ if(!n){msg('Tidak ada kolom kosong pada hari terpilih ('+BDAYS.join(', ')+') di baris yang sedang tampil. Periksa filter Hari/Cari pegawai.',1);return}
+ msg('Jam diisi pada '+n+' baris untuk hari '+BDAYS.join(', ')+'. Periksa lalu tekan Simpan Perubahan.')}
+function setPeriod(){
+ if(dirtyN()){if(!confirm('Ada perubahan jam yang belum disimpan. Pindah periode akan membuang perubahan tersebut. Lanjutkan?')){paint();return}DR={}}
+ var y=String($('#ejY').value||'').trim();if(!/^\d{4}$/.test(y)){msg('Tahun harus 4 angka.',1);paint();return}
+ var b=$('#bulan');b.value=$('#ejM').value;$('#tahun').value=y;$('#minggu').value=$('#ejW').value;
+ b.dispatchEvent(new Event('change',{bubbles:true}));msg('');paint()}
+
+function init(){var menu=$('.sp-menu'),main=$('.main');if(!menu||!main||$('#ejView'))return;
+ var mo=months.map(function(m){return '<option value="'+m+'">'+m+'</option>'}).join('');
+ var v=document.createElement('section');v.id='ejView';
+ v.innerHTML='<div class="pa-head"><div><h2>Edit Jam Datang &amp; Pulang</h2><p>Lengkapi jam yang kosong dari log presensi untuk seluruh pegawai dalam satu halaman, lalu tekan Simpan.</p></div></div>'+
+ '<div class="an-k" id="ejK"></div>'+
+ '<div class="pa-card"><h3><i class="fa-solid fa-sliders"></i> Periode &amp; filter</h3><div class="ej-f">'+
+ '<div><div class="pdf-lb">Bulan</div><select class="pa-in" id="ejM">'+mo+'</select></div>'+
+ '<div><div class="pdf-lb">Tahun</div><input class="pa-in" id="ejY" type="number" min="2020"></div>'+
+ '<div><div class="pdf-lb">Minggu ke</div><select class="pa-in" id="ejW"><option value="1">Minggu 1</option><option value="2">Minggu 2</option><option value="3">Minggu 3</option><option value="4">Minggu 4</option><option value="5">Minggu 5</option></select></div>'+
+ '<div><div class="pdf-lb">Hari</div><select class="pa-in" id="ejDay"></select></div>'+
+ '<div><div class="pdf-lb">Cari pegawai</div><input class="pa-in" id="ejQ" placeholder="Ketik nama pegawai…"></div></div>'+
+ '<div class="ej-chips" id="ejChips"></div>'+
+ '<div class="ej-bulk"><div class="pdf-lb" style="flex:1 1 100%;margin:0;color:#12296b;font-size:12.5px"><i class="fa-solid fa-fill-drip"></i> Isi cepat jam kosong per hari</div>'+
+ '<div class="ej-bk"><div style="flex:1 1 100%"><div class="pdf-lb">1. Pilih hari yang ingin diisi <button type="button" class="ej-lnk" id="ejDaysAll">Pilih semua</button><button type="button" class="ej-lnk" id="ejDaysNone">Hapus pilihan</button></div><div class="ej-days" id="ejBDays"></div></div>'+
+ '<div><div class="pdf-lb">2. Jam datang</div><input class="pa-in" id="ejBD" type="time" style="width:128px"></div><div><div class="pdf-lb">Jam pulang</div><input class="pa-in" id="ejBP" type="time" style="width:128px"></div>'+
+ '<button type="button" class="pa-b alt" id="ejBulkGo"><i class="fa-solid fa-fill-drip"></i> Isi dulu (pratinjau)</button><button type="button" class="pa-b" id="ejBulkSave"><i class="fa-solid fa-floppy-disk"></i> Isi &amp; Simpan</button>'+
+ '<div class="ej-hint">Hanya mengisi kolom yang <b>masih kosong</b> pada <b>hari yang dicentang</b> dan baris yang sedang tampil. Hari yang tidak dicentang tidak berubah. &ldquo;Isi dulu&rdquo; hanya menampilkan hasil (belum tersimpan); &ldquo;Isi &amp; Simpan&rdquo; langsung menyimpan.</div></div></div>'+
+ '<div class="pa-card"><div class="pa-sub" style="margin:0 0 10px">Kolom <span class="ej-bd no">kuning</span> = kosong (log presensi tidak memiliki data, tidak diisi otomatis). Hari <b>Sabtu</b> otomatis 06:30–12:00. Kolom <span class="ej-bd df">biru</span> = sudah Anda ubah tetapi belum disimpan.</div>'+
+ '<div class="ej-wrap"><table class="ej-t"><thead><tr><th class="nm">Nama Pegawai</th><th>Hari</th><th>Jam Datang</th><th>Jam Pulang</th><th>Status</th></tr></thead><tbody id="ejBody"></tbody></table></div><div id="ejMsg" class="pdf-msg"></div></div>'+
+ '<div class="ej-bar"><div class="ej-info" id="ejInfo"></div><button type="button" class="pa-b alt" id="ejOpen"><i class="fa-solid fa-table-list"></i> Buka Rekap Absensi</button><button type="button" class="pa-b alt" id="ejCancel"><i class="fa-solid fa-rotate-left"></i> Batalkan</button><button type="button" class="pa-b" id="ejSave"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan <span id="ejN"></span></button></div>';
+ main.appendChild(v);
+
+ var btn=document.createElement('button');btn.type='button';btn.className='sp-menu-btn';btn.setAttribute('data-editjam','1');
+ btn.innerHTML='<i class="fa-solid fa-pen-to-square"></i><span>Edit Jam Kosong</span><span class="ej-pill" style="display:none">0</span>';
+ var ab=$('.sp-menu-btn[data-view="absensi"]',menu);if(ab&&ab.nextSibling)menu.insertBefore(btn,ab.nextSibling);else menu.appendChild(btn);
+ btn.addEventListener('click',function(){VIEWS.forEach(function(c){document.body.classList.remove(c)});document.body.classList.add('view-editjam');
+  $$('.sp-menu-btn').forEach(function(b){b.classList.toggle('active',b===btn)});msg('');paint();window.scrollTo(0,0)});
+ /* pindah ke menu lain: konfirmasi bila masih ada perubahan yang belum disimpan */
+ menu.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.sp-menu-btn');if(!b||b===btn)return;
+  if(document.body.classList.contains('view-editjam')){
+   if(dirtyN()&&!confirm('Ada perubahan jam yang belum disimpan. Tinggalkan halaman ini dan buang perubahan?')){e.stopPropagation();e.preventDefault();return}
+   DR={};document.body.classList.remove('view-editjam');btn.classList.remove('active')}},true);
+ window.addEventListener('beforeunload',function(e){if(dirtyN()){e.preventDefault();e.returnValue=''}});
+
+ v.addEventListener('click',function(e){var c=e.target.closest('[data-flt]');
+  if(c){FLT=c.getAttribute('data-flt');paint();return}
+  if(e.target.closest('#ejSave'))saveAll();
+  else if(e.target.closest('#ejCancel'))cancelAll();
+  else if(e.target.closest('#ejBulkGo'))bulk(false);
+  else if(e.target.closest('#ejBulkSave'))bulk(true);
+  else if(e.target.closest('#ejDaysAll')){BDAYS=state.hariAktif.slice();paint()}
+  else if(e.target.closest('#ejDaysNone')){BDAYS=[];paint()}
+  else if(e.target.closest('#ejOpen')){var a=$('.sp-menu-btn[data-view="absensi"]');if(a)a.click()}});
+ v.addEventListener('input',function(e){var t=e.target;
+  if(t.id==='ejQ')paint();else if(t.matches&&t.matches('.ej-t input[type=time]'))touch(t.closest('tr'))});
+ v.addEventListener('change',function(e){var t=e.target;
+  if(t.id==='ejDay')paint();
+  else if(t.matches&&t.matches('[data-bday]')){var d=t.getAttribute('data-bday'),i=BDAYS.indexOf(d);if(t.checked&&i<0)BDAYS.push(d);else if(!t.checked&&i>=0)BDAYS.splice(i,1);t.closest('.ej-dy').classList.toggle('on',t.checked)}
+  else if(t.id==='ejM'||t.id==='ejY'||t.id==='ejW')setPeriod();
+  else if(t.matches&&t.matches('.ej-t input[type=time]'))touch(t.closest('tr'))});
+
+ /* lencana & penanda kolom kosong di tabel Rekap tetap mutakhir */
+ var rt0=window.renderTable;window.renderTable=function(){var r=rt0.apply(this,arguments);try{badge()}catch(x){}return r};
+ var tb=document.getElementById('tableBody');
+ if(tb)tb.addEventListener('change',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('time-cell'))t.classList.toggle('is-empty',!t.value);badge()});
+ badge()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
 </script>
 </body>
 </html>
