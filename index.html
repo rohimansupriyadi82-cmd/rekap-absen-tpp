@@ -3603,6 +3603,7 @@ function isoOf(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-
 function ketGet(id,day,D){var d=D&&D[day];if(!d)return '';var v=ketMap()[id+'_'+isoOf(d)];return KETS.indexOf(v)>=0?v:''}
 function ketTag(k){return k?'<span class="kt-tag kt-'+KC[k]+'" title="'+k+'">'+(k==='Tanpa Keterangan'?'Tanpa Ket.':k)+'</span>':''}
 window.ejKet=function(id,day){try{return ketGet(id,day,weekDates())}catch(e){return ''}};
+window.ejWeekDates=function(){return weekDates()};
 window.ejKetHtml=function(id,day){try{return ketTag(ketGet(id,day,weekDates()))}catch(e){return ''}};
 function eff(g,day){var a=(state.attendance||{})[g.id+'_'+day]||{},d=defJam(g,day);return{datang:a.datang!=null?a.datang:d.datang,pulang:a.pulang!=null?a.pulang:d.pulang,ket:ketGet(g.id,day,weekDates())}}
 function cur(g,day){return DR[g.id+'_'+day]||eff(g,day)}
@@ -3760,6 +3761,41 @@ function sortMenu(){var menu=document.querySelector('.sp-menu');if(!menu)return;
  want.forEach(function(o){menu.appendChild(o.e)})}
 function start(){sortMenu();var menu=document.querySelector('.sp-menu');if(menu&&window.MutationObserver)new MutationObserver(sortMenu).observe(menu,{childList:true});setTimeout(sortMenu,600);setTimeout(sortMenu,2000)}
 if(document.readyState==='complete')start();else window.addEventListener('load',start);
+})();
+</script>
+<script id="manualdate-module">
+(function(){'use strict';
+/* Jam hasil edit manual untuk pegawai TANPA file log presensi disimpan per TANGGAL (state.manual), sehingga minggu/bulan lain tetap kosong sampai diedit. */
+function noLog(g){var p=state.presensi&&state.presensi[g.id];return !(p&&Object.keys(p).length)}
+function MM(){if(!state.manual||typeof state.manual!=='object')state.manual={};return state.manual}
+function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function dates(){try{return window.ejWeekDates()}catch(e){return {}}}
+function record(id,day,patch,D){var d=(D||dates())[day];if(!d)return;var k=id+'_'+iso(d),m=MM();m[k]=Object.assign(m[k]||{},patch)}
+/* catat isi tabel Rekap minggu yang sedang tampil sebagai milik tanggal-tanggalnya */
+function syncManual(){var D=dates();(state.guru||[]).forEach(function(g){if(!noLog(g))return;(state.hariAktif||[]).forEach(function(day){var a=state.attendance&&state.attendance[g.id+'_'+day];if(!a)return;var p={};if(a.datang!=null)p.datang=a.datang;if(a.pulang!=null)p.pulang=a.pulang;record(g.id,day,p,D)})})}
+var lastSig=null;
+function sig(){var P=state.periode||{};return [P.bulan,P.tahun,P.minggu].join('|')}
+/* tulis ulang jam pegawai tanpa log sesuai TANGGAL periode terpilih; belum pernah diedit = kosong (tanpa render/simpan).
+   Semua nama hari (bukan hanya hari aktif) ikut dibersihkan agar sisa jam minggu lain tidak muncul saat hari diaktifkan kembali. */
+function applyCore(){
+ if(!state.manual||typeof state.manual!=='object'){state.manual={};syncManual()}/* data lama / hasil restore tanpa riwayat tanggal */
+ var D=dates(),m=MM(),days=(typeof weekdays!=='undefined'&&weekdays.length)?weekdays:(state.hariAktif||[]);state.attendance=state.attendance||{};
+ (state.guru||[]).forEach(function(g){if(!noLog(g))return;days.forEach(function(day){var key=g.id+'_'+day,d=D[day],e=d&&m[g.id+'_'+iso(d)];
+  if(e&&(e.datang!=null||e.pulang!=null)){var o={};if(e.datang!=null)o.datang=e.datang;if(e.pulang!=null)o.pulang=e.pulang;state.attendance[key]=o}else delete state.attendance[key]})});
+ lastSig=sig()}
+function applyManual(){applyCore();try{save()}catch(e){}if(window.renderTable)window.renderTable()}
+function init(){
+ if(!state.manual){state.manual={};syncManual();try{save()}catch(e){}}
+ var st0=window.setTime;window.setTime=function(k,f,v){var r=st0.apply(this,arguments);try{var m=/^(\d+)_(.+)$/.exec(k);if(m){var g=(state.guru||[]).filter(function(x){return String(x.id)===m[1]})[0];if(g&&noLog(g)){var p={};p[f]=v;record(m[1],m[2],p);save()}}}catch(e){}return r};
+ ['fillDefaultTimes','clearTimes'].forEach(function(n){var f0=window[n];if(typeof f0!=='function')return;window[n]=function(){var r=f0.apply(this,arguments);try{syncManual();save()}catch(e){}return r}});
+ ['bulan','tahun','minggu'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('change',applyManual)});
+ var dys=document.getElementById('days');if(dys)dys.addEventListener('change',applyManual);
+ /* Periode bisa berganti tanpa event "change" (mis. Impor Jam Presensi memindahkan periode otomatis, restore backup).
+    Setiap kali tabel digambar dan periodenya berbeda dari yang terakhir diterapkan, jam pegawai tanpa log disesuaikan dulu. */
+ var rt0=window.renderTable;if(typeof rt0==='function'&&!rt0.__md){var w=function(){try{if(sig()!==lastSig){applyCore();try{save()}catch(e){}}}catch(e){}return rt0.apply(this,arguments)};w.__md=1;window.renderTable=w}
+ window.applyManualDates=applyManual;
+ applyManual()}
+init();
 })();
 </script>
 </body>
