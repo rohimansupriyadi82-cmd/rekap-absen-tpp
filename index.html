@@ -1074,6 +1074,29 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
 
 @media(max-width:1180px){.sp-grid{grid-template-columns:1fr}.sp-side{position:static}}
 @media(max-width:560px){.sp-2,.sp-3{grid-template-columns:1fr}.sp-seg{grid-template-columns:1fr}.sp-card{padding:16px}}
+/* ===== Generator Surat Otomatis (tab di dalam menu Cetak SPTJM) ===== */
+.sp-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.sp-tab{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:9px 16px;border-radius:13px;border:1px solid #d6e3ee;background:#fff;color:#35546b;font:700 13px/1.2 'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:.15s}
+.sp-tab i{color:#0b9b87}
+.sp-tab:hover{border-color:#20b99b}
+.sp-tab.on{background:linear-gradient(110deg,#12c9b4,#00a990);border-color:#12c9b4;color:#002e39;box-shadow:0 6px 14px #14a78c33}
+.sp-tab.on i{color:#002e39}
+#spGridGen{display:none}
+#sptjmView.sp-mode-gen #spGridSptjm,#sptjmView.sp-mode-gen .top-actions{display:none!important}
+#sptjmView.sp-mode-gen #spGridGen{display:grid}
+.sg-kopinfo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 13px;border:1px dashed #b8cddd;border-radius:14px;background:#f8fbfe}
+.sg-kopinfo>i{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:#dff7f1;color:#0b8878;flex:0 0 auto}
+.sg-kopinfo>div{flex:1;min-width:160px;font-size:13px;color:#102653}
+.sg-kopinfo small{display:block;font-size:11px;color:#6c8197;margin-top:2px}
+.sg-peg{border:1px solid #e4eef7;border-radius:14px;padding:12px 12px 8px;margin-bottom:10px;background:#fbfdff}
+.sg-peg-g{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.sg-peg-g .sp-f:first-child{grid-column:1/-1}
+@media(max-width:560px){.sg-peg-g{grid-template-columns:1fr}}
+.sp-paper table{min-width:0!important;width:100%!important;table-layout:fixed;white-space:normal!important;border-collapse:collapse;margin:4px 0}
+.sp-paper td{border:1px solid #000!important;padding:3px 7px!important;font-size:14.67px!important;line-height:1.25;height:auto!important;color:#000!important;background:#fff!important;font-weight:400;text-align:left;white-space:normal!important;word-break:break-word}
+.sp-paper tr:first-child td{text-align:center;font-weight:700}
+.sp-paper td:first-child{text-align:center}
+
 @media print{#sptjmView,.sp-menu-wrap{display:none!important}}
 
 </style>
@@ -1216,24 +1239,12 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
     return u;
   }
 
-  /* ============================================================
-     PEMBUAT DOKUMEN WORD — F4 : 11907 x 18711 twip, margin 851 (1,5 cm)
-     ============================================================ */
-  function buildDoc(docx, d, kep, ctx) {
-    var T = compute(d, kep, ctx), M = d.master, I = d.isian;
-    var FONT = 'Times New Roman';
-    var A = docx.AlignmentType, TS = docx.TabStopType;
-    var CONTENT_W = 11907 - 851 * 2; // 10205
-
+  /* Kop surat (dipakai SPTJM & Generator Surat) */
+  function kopBlocks(docx, d, T) {
+    var M = d.master, FONT = 'Times New Roman', A = docx.AlignmentType;
     function r(text, o) { return new docx.TextRun(Object.assign({ text: text, font: FONT, size: 24, color: '000000' }, o || {})); }
-    function tab(o) { return new docx.TextRun(Object.assign({ children: [new docx.Tab()], font: FONT, size: 24 }, o || {})); }
-    function p(children, o) {
-      return new docx.Paragraph(Object.assign({ children: children || [], spacing: { before: 0, after: 0, line: 276, lineRule: docx.LineRuleType.AUTO } }, o || {}));
-    }
-    function blank(o) { return p([], o); }
-
+    function p(children, o) { return new docx.Paragraph(Object.assign({ children: children || [], spacing: { before: 0, after: 0, line: 276, lineRule: docx.LineRuleType.AUTO } }, o || {})); }
     var kids = [];
-
     /* ---- KOP ---- */
     var useImg = M.kopMode === 'image' && M.kopImg;
     if (useImg) {
@@ -1273,6 +1284,29 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
         children: [new docx.TextRun({ text: '', size: 4 })]
       }));
     }
+    return kids;
+  }
+
+  /* ============================================================
+     PEMBUAT DOKUMEN WORD — F4 : 11907 x 18711 twip, margin 851 (1,5 cm)
+     ============================================================ */
+  function buildDoc(docx, d, kep, ctx) {
+    var T = compute(d, kep, ctx), M = d.master, I = d.isian;
+    var FONT = 'Times New Roman';
+    var A = docx.AlignmentType, TS = docx.TabStopType;
+    var CONTENT_W = 11907 - 851 * 2; // 10205
+
+    function r(text, o) { return new docx.TextRun(Object.assign({ text: text, font: FONT, size: 24, color: '000000' }, o || {})); }
+    function tab(o) { return new docx.TextRun(Object.assign({ children: [new docx.Tab()], font: FONT, size: 24 }, o || {})); }
+    function p(children, o) {
+      return new docx.Paragraph(Object.assign({ children: children || [], spacing: { before: 0, after: 0, line: 276, lineRule: docx.LineRuleType.AUTO } }, o || {}));
+    }
+    function blank(o) { return p([], o); }
+
+    var kids = [];
+
+    /* ---- KOP (dari Data Master) ---- */
+    kids = kids.concat(kopBlocks(docx, d, T));
 
     /* ---- Judul ---- */
     kids.push(blank({ spacing: { before: 0, after: 0, line: 240, lineRule: docx.LineRuleType.AUTO } }));
@@ -1349,7 +1383,153 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
     });
   }
 
-  var core = { defaults: defaults, compute: compute, buildDoc: buildDoc, deriveUnit: deriveUnit, fmtTanggal: fmtTanggal, TEXT: TEXT };
+  /* ============================================================
+     GENERATOR SURAT OTOMATIS (F4) — Surat Tugas (Dinas Luar) & Surat Izin
+     Memakai Kop Surat Master yang sama dengan SPTJM (kopBlocks / kopHTML)
+     ============================================================ */
+  var HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  var ALASAN_IZIN = ['Sakit','Keperluan keluarga','Keperluan pribadi','Lainnya'];
+  function isoParts(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? { y: +m[1], m: +m[2], d: +m[3] } : null; }
+  function fmtLong(iso) {
+    var p = isoParts(iso); if (!p) return '';
+    return HARI[new Date(p.y, p.m - 1, p.d).getDay()] + ', ' + p.d + ' ' + BULAN[p.m - 1] + ' ' + p.y;
+  }
+  function dayDiff(a, b) {
+    var pa = isoParts(a), pb = isoParts(b); if (!pa || !pb) return 1;
+    return Math.max(1, Math.round((Date.UTC(pb.y, pb.m - 1, pb.d) - Date.UTC(pa.y, pa.m - 1, pa.d)) / 864e5) + 1);
+  }
+  function rentang(S) {
+    var a = S.tglMulai, b = S.tglSelesai;
+    if (!a) return { text: '', n: 0 };
+    if (!b || b <= a) return { text: fmtLong(a), n: 1 };
+    var n = dayDiff(a, b);
+    return { text: fmtLong(a) + ' s.d. ' + fmtLong(b) + ' (' + n + ' hari)', n: n };
+  }
+  function suratDefaults() {
+    var n = new Date(), iso = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+    return {
+      jenis: 'tugas', nomor: '', tanggal: iso,
+      pegawai: [{ nama: '', nip: '', jabatan: 'Guru' }],
+      dasar: '', tujuan: '', tempat: '', tglMulai: '', tglSelesai: '', waktu: '08.00 WIB s.d. selesai',
+      alasan: 'Sakit', alasanDetail: ''
+    };
+  }
+
+  /* Isi surat dihitung di satu tempat -> pratinjau & Word identik */
+  function suratModel(d, kep, S) {
+    var T = compute(d, kep, {}), M = d.master;
+    var tugas = S.jenis !== 'izin';
+    var all = (S.pegawai || []).filter(function (x) { return (x.nama || '').trim(); });
+    var peg = tugas ? all : all.slice(0, 1);
+    if (!peg.length) peg = [{ nama: '-', nip: '', jabatan: '' }];
+    var rg = rentang(S), B = [];
+    function blank() { B.push({ t: 'blank' }); }
+    function p(text) { B.push({ t: 'p', text: text }); }
+    function kv(rows) { B.push({ t: 'kv', rows: rows }); }
+
+    p('Yang bertanda tangan di bawah ini:');
+    kv([['Nama', T.nama || '-', true], ['NIP', T.nip || '-'], ['Jabatan', T.jabatan], ['Unit Kerja', T.unit], ['Alamat', T.alamat]]);
+    blank();
+    if (tugas) {
+      if ((S.dasar || '').trim()) { kv([['Dasar', S.dasar.trim()]]); blank(); }
+      p('Dengan ini memberikan tugas kepada:');
+      B.push({ t: 'table', head: ['No', 'Nama', 'NIP', 'Jabatan'], rows: peg.map(function (x, i) { return [String(i + 1), x.nama, x.nip || '-', x.jabatan || '-']; }) });
+      blank();
+      p('Untuk melaksanakan tugas dinas luar dengan rincian sebagai berikut:');
+      var rows = [['Kegiatan', (S.tujuan || '').trim() || '-'], ['Hari / Tanggal', rg.text || '-']];
+      if ((S.waktu || '').trim()) rows.push(['Waktu', S.waktu.trim()]);
+      rows.push(['Tempat', (S.tempat || '').trim() || '-']);
+      kv(rows);
+      blank();
+      p('Demikian surat tugas ini dibuat untuk dilaksanakan dengan penuh tanggung jawab, dan setelah selesai agar melaporkan hasil pelaksanaan tugas kepada Kepala Sekolah.');
+    } else {
+      var x = peg[0], det = (S.alasanDetail || '').trim();
+      var alasan = S.alasan === 'Lainnya' ? (det || 'Lainnya') : S.alasan + (det ? ' \u2013 ' + det : '');
+      p('Dengan ini memberikan izin kepada:');
+      kv([['Nama', x.nama, true], ['NIP', x.nip || '-'], ['Jabatan', x.jabatan || '-'], ['Unit Kerja', T.unit]]);
+      blank();
+      p('Untuk tidak masuk kerja' + (rg.n ? ' selama ' + rg.n + ' hari' : '') + ', dengan rincian sebagai berikut:');
+      kv([['Hari / Tanggal', rg.text || '-'], ['Alasan', alasan]]);
+      blank();
+      p('Demikian surat izin ini dibuat untuk dapat dipergunakan sebagaimana mestinya.');
+    }
+    var nomor = (S.nomor || '').trim() || '.........../.........../' + ((isoParts(S.tanggal) || {}).y || '');
+    return {
+      judul: tugas ? 'SURAT TUGAS' : 'SURAT IZIN',
+      nomor: 'Nomor : ' + nomor,
+      blocks: B,
+      tgl: (M.tempat ? M.tempat + ', ' : '') + fmtTanggal(S.tanggal),
+      ttdJabatan: T.ttdJabatan, nama: T.nama || '-', nip: T.nip || '-',
+      fileLabel: (tugas ? 'Surat_Tugas_' : 'Surat_Izin_') + ((peg[0].nama || 'Pegawai').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'Pegawai')
+    };
+  }
+
+  function buildSurat(docx, d, kep, S) {
+    var T = compute(d, kep, {}), mdl = suratModel(d, kep, S);
+    var FONT = 'Times New Roman', A = docx.AlignmentType, TS = docx.TabStopType;
+    function r(text, o) { return new docx.TextRun(Object.assign({ text: text, font: FONT, size: 24, color: '000000' }, o || {})); }
+    function tab() { return new docx.TextRun({ children: [new docx.Tab()], font: FONT, size: 24 }); }
+    function p(children, o) { return new docx.Paragraph(Object.assign({ children: children || [], spacing: { before: 0, after: 0, line: 276, lineRule: docx.LineRuleType.AUTO } }, o || {})); }
+    var kids = kopBlocks(docx, d, T);
+    var s240 = { before: 0, after: 0, line: 240, lineRule: docx.LineRuleType.AUTO };
+    kids.push(p([], { spacing: s240 }));
+    kids.push(p([r(mdl.judul, { bold: true, underline: {} })], { alignment: A.CENTER, spacing: s240 }));
+    kids.push(p([r(mdl.nomor)], { alignment: A.CENTER, spacing: s240 }));
+    kids.push(p([], { spacing: s240 }));
+    kids.push(p([], { spacing: s240 }));
+
+    var line = { style: docx.BorderStyle.SINGLE, size: 4, color: '000000' };
+    var bd = { top: line, bottom: line, left: line, right: line };
+    mdl.blocks.forEach(function (b) {
+      if (b.t === 'blank') kids.push(p([]));
+      else if (b.t === 'p') kids.push(p([r(b.text)], { alignment: A.JUSTIFIED }));
+      else if (b.t === 'kv') {
+        b.rows.forEach(function (x) {
+          kids.push(p([r(x[0]), tab(), r(':'), tab(), r(x[1], x[2] ? { bold: true } : {})], {
+            tabStops: [{ type: TS.LEFT, position: 2835 }, { type: TS.LEFT, position: 2977 }],
+            indent: { left: 2977, hanging: 2977 }
+          }));
+        });
+      } else if (b.t === 'table') {
+        var W = [700, 3300, 2900, 3305];
+        function tc(w, txt, o) {
+          o = o || {};
+          return new docx.TableCell({
+            width: { size: w, type: docx.WidthType.DXA }, borders: bd, verticalAlign: docx.VerticalAlign.CENTER,
+            margins: { top: 60, bottom: 60, left: 100, right: 100 },
+            children: [p([r(txt, { size: 22, bold: !!o.bold })], { alignment: o.center ? A.CENTER : A.LEFT, spacing: { before: 0, after: 0, line: 240, lineRule: docx.LineRuleType.AUTO } })]
+          });
+        }
+        var trs = [new docx.TableRow({ tableHeader: true, children: b.head.map(function (h, i) { return tc(W[i], h, { bold: true, center: true }); }) })];
+        b.rows.forEach(function (row) {
+          trs.push(new docx.TableRow({ cantSplit: true, children: row.map(function (c, i) { return tc(W[i], c, { center: i === 0 }); }) }));
+        });
+        kids.push(new docx.Table({ width: { size: 10205, type: docx.WidthType.DXA }, columnWidths: W, layout: docx.TableLayoutType.FIXED, rows: trs }));
+      }
+    });
+
+    kids.push(p([])); kids.push(p([]));
+    var left = (mdl.ttdJabatan.length > 30) ? 5670 : 6804;
+    var sg = { alignment: A.CENTER, indent: { left: left }, keepNext: true, keepLines: true };
+    function sgp(ch, extra) { return p(ch, Object.assign({}, sg, extra || {})); }
+    kids.push(sgp([r(mdl.tgl)]));
+    kids.push(sgp([r(mdl.ttdJabatan)]));
+    kids.push(sgp([], { spacing: { before: 1000, after: 0, line: 276, lineRule: docx.LineRuleType.AUTO } }));
+    kids.push(sgp([r(mdl.nama, { bold: true })]));
+    kids.push(p([r('NIP ' + mdl.nip)], { alignment: A.CENTER, indent: { left: left }, keepLines: true }));
+
+    return new docx.Document({
+      creator: 'Absensi GTK', title: mdl.judul + ' ' + T.unit,
+      styles: { default: { document: { run: { font: FONT, size: 24, color: '000000' }, paragraph: { spacing: { before: 0, after: 0, line: 276, lineRule: docx.LineRuleType.AUTO } } } } },
+      sections: [{
+        properties: { page: { size: { width: 11907, height: 18711 }, margin: { top: 851, right: 851, bottom: 851, left: 851, header: 709, footer: 709, gutter: 0 } } },
+        children: kids
+      }]
+    });
+  }
+
+  var core = { defaults: defaults, compute: compute, buildDoc: buildDoc, deriveUnit: deriveUnit, fmtTanggal: fmtTanggal, TEXT: TEXT,
+               suratDefaults: suratDefaults, suratModel: suratModel, buildSurat: buildSurat, rentang: rentang };
   root.SPTJM_CORE = core;
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   if (typeof document === 'undefined') return;
@@ -1392,12 +1572,226 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
     el.dispatchEvent(new Event('input', { bubbles: true })); // memakai handler bawaan -> state + autosave + tanda tangan absensi ikut berubah
   }
 
+  /* ============================================================
+     ANTARMUKA GENERATOR SURAT OTOMATIS (F4)
+     ============================================================ */
+  var SURAT_KEY = 'sptjm_surat_v1';
+  var S = suratDefaults();
+  var MODE = 'sptjm';
+
+  function loadSurat() {
+    try {
+      var s = JSON.parse(localStorage.getItem(SURAT_KEY) || 'null');
+      if (s) {
+        S = Object.assign(suratDefaults(), s);
+        if (!Array.isArray(S.pegawai) || !S.pegawai.length) S.pegawai = [{ nama: '', nip: '', jabatan: 'Guru' }];
+      }
+    } catch (e) {}
+  }
+  function saveSurat() { try { localStorage.setItem(SURAT_KEY, JSON.stringify(S)); } catch (e) {} }
+
+  var GEN_HTML = '' +
+'<div class="sp-grid" id="spGridGen">' +
+' <div class="sp-forms">' +
+'  <section class="sp-card"><h3><i class="fa-solid fa-envelope-open-text"></i> Generator Surat Otomatis <small>kertas F4 &middot; kop dari Data Master</small></h3>' +
+'   <div class="sp-seg" role="group" aria-label="Jenis surat">' +
+'     <label><input type="radio" name="sgJenis" value="tugas" data-sg="jenis"><span><i class="fa-solid fa-route"></i> Surat Tugas (Dinas Luar)</span></label>' +
+'     <label><input type="radio" name="sgJenis" value="izin" data-sg="jenis"><span><i class="fa-solid fa-user-clock"></i> Surat Izin</span></label>' +
+'   </div>' +
+'   <div class="sg-kopinfo"><i class="fa-solid fa-school"></i><div><b id="sgKopName">-</b><small id="sgKopMode"></small></div>' +
+'     <button type="button" class="btn btn-light sp-mini" id="sgEditKop"><i class="fa-solid fa-pen"></i> Ubah Kop Master</button></div>' +
+'   <small class="sp-hint">Kop surat, nama &amp; NIP kepala sekolah, jabatan (Plt./Definitif) dan tempat penandatanganan diambil otomatis dari tab Surat SPTJM &mdash; tidak perlu diisi ulang.</small>' +
+'  </section>' +
+'  <section class="sp-card"><h3><i class="fa-solid fa-hashtag"></i> Nomor &amp; Tanggal Surat</h3>' +
+'   <div class="sp-f"><label>Nomor surat <em>(boleh dikosongkan, diisi tangan setelah cetak)</em></label><input data-sg="nomor" placeholder="mis. 421.2 / 045 / SDN-MB01 / 2026"></div>' +
+'   <div class="sp-f"><label>Titimangsa (tanggal surat)</label><div class="sp-daterow"><input type="date" data-sg="tanggal"><button type="button" class="btn btn-light sp-mini" id="sgToday"><i class="fa-regular fa-calendar-check"></i> Hari ini</button></div></div>' +
+'  </section>' +
+'  <section class="sp-card"><h3><i class="fa-solid fa-users"></i> <span id="sgPegTitle">Pegawai yang Ditugaskan</span></h3>' +
+'   <div class="sp-f"><label>Ambil dari daftar pegawai Absensi</label><select id="sgPick"></select></div>' +
+'   <div id="sgPeg"></div>' +
+'   <button type="button" class="btn btn-light sp-mini" id="sgAddPeg"><i class="fa-solid fa-plus"></i> Tambah pegawai</button>' +
+'  </section>' +
+'  <section class="sp-card"><h3><i class="fa-solid fa-pen-to-square"></i> <span id="sgIsiTitle">Isi Surat Tugas</span></h3>' +
+'   <div data-only="tugas"><div class="sp-f"><label>Dasar penugasan <em>(opsional)</em></label><textarea rows="2" data-sg="dasar" placeholder="mis. Surat undangan Dinas Pendidikan Nomor ... tanggal ..."></textarea></div>' +
+'   <div class="sp-f"><label>Kegiatan / maksud tugas</label><textarea rows="2" data-sg="tujuan" placeholder="mis. Mengikuti Bimbingan Teknis Kurikulum Merdeka"></textarea></div>' +
+'   <div class="sp-f"><label>Tempat tujuan</label><input data-sg="tempat" placeholder="mis. Aula Dinas Pendidikan Kab. Bekasi"></div></div>' +
+'   <div data-only="izin"><div class="sp-f"><label>Alasan izin</label><select data-sg="alasan">' + ALASAN_IZIN.map(function (a) { return '<option>' + a + '</option>'; }).join('') + '</select></div>' +
+'   <div class="sp-f"><label>Keterangan tambahan <em>(opsional)</em></label><textarea rows="2" data-sg="alasanDetail"></textarea></div></div>' +
+'   <div class="sp-2"><div class="sp-f"><label id="sgTglLbl">Tanggal mulai</label><input type="date" data-sg="tglMulai"></div>' +
+'   <div class="sp-f"><label>Tanggal selesai <em>(kosong = 1 hari)</em></label><input type="date" data-sg="tglSelesai"></div></div>' +
+'   <small class="sp-hint" id="sgRentang"></small>' +
+'   <div data-only="tugas" style="margin-top:10px"><div class="sp-f"><label>Waktu <em>(opsional)</em></label><input data-sg="waktu"></div></div>' +
+'  </section>' +
+' </div>' +
+' <div class="sp-side"><section class="sp-card sp-prevcard"><h3><i class="fa-regular fa-eye"></i> Pratinjau <small>F4 &middot; 210 &times; 330 mm</small></h3>' +
+'  <div class="sp-paperwrap" id="sgWrap"><div class="sp-paper" id="sgPaper"></div></div>' +
+'  <button class="btn btn-primary btn-full" id="sgDownload" type="button" style="margin-top:12px"><i class="fa-solid fa-file-word"></i> Unduh Word (.docx) F4</button>' +
+' </section></div>' +
+'</div>';
+
+  var TABS_HTML = '<div class="sp-tabs" role="tablist">' +
+'<button type="button" class="sp-tab on" role="tab" data-spmode="sptjm"><i class="fa-solid fa-file-signature"></i> Surat SPTJM</button>' +
+'<button type="button" class="sp-tab" role="tab" data-spmode="gen"><i class="fa-solid fa-envelope-open-text"></i> Generator Surat Otomatis (F4)</button></div>';
+
+  function kopHTML(T, M) {
+    var px = function (pt) { return (pt * 4 / 3).toFixed(2) + 'px'; };
+    if (M.kopMode === 'image' && M.kopImg) {
+      return '<div style="text-align:center;margin-bottom:8px"><img src="' + M.kopImg + '" style="width:100%;display:block"></div>';
+    }
+    return '<div class="sp-kop"><div class="sp-kop-l">' + (M.logo ? '<img src="' + M.logo + '" style="height:88px">' : '') + '</div><div class="sp-kop-c" style="width:' + (T.kopTextW * 4 / 3).toFixed(1) + 'px">' +
+      '<div style="font-size:' + px(T.pemPt) + '">' + esc(M.pemerintah) + '</div>' +
+      '<div style="font-size:' + px(T.dinasPt) + '">' + esc(M.dinas) + '</div>' +
+      '<div style="font-size:' + px(T.sekolahPt) + '">' + esc(M.sekolah) + '</div>' +
+      '<div style="font-size:' + px(T.kecPt) + '">' + esc(M.kecamatan) + '</div>' +
+      '<div style="font-size:' + px(T.alamatPt) + '">' + esc(M.alamatKop) + '</div>' +
+      (T.kontakLine ? '<div style="font-size:' + px(T.kontakPt) + ';font-weight:400;color:#00f">' + esc(T.kontakLine) + '</div>' : '') +
+      '</div><div class="sp-kop-r"></div></div><div class="sp-rule"></div>';
+  }
+
+  function genPreviewHTML() {
+    var M = D.master, T = compute(D, kep(), {}), m = suratModel(D, kep(), S);
+    var h = kopHTML(T, M);
+    h += '<div style="height:16px"></div><div class="sp-t" style="text-align:center;font-weight:700;text-decoration:underline">' + m.judul + '</div>' +
+         '<div class="sp-t" style="text-align:center">' + esc(m.nomor) + '</div><div style="height:28px"></div>';
+    m.blocks.forEach(function (b) {
+      if (b.t === 'blank') h += '<div class="sp-l">&nbsp;</div>';
+      else if (b.t === 'p') h += '<div class="sp-l" style="text-align:justify">' + esc(b.text) + '</div>';
+      else if (b.t === 'kv') b.rows.forEach(function (x) { h += '<div class="sp-id"><span>' + esc(x[0]) + '</span><span>:</span><span' + (x[2] ? ' style="font-weight:700"' : '') + '>' + esc(x[1]) + '</span></div>'; });
+      else if (b.t === 'table') {
+        var W = ['7%', '34%', '29%', '30%'], td = 'border:1px solid #000;padding:3px 7px;font-size:14.67px;line-height:1.25;';
+        h += '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr>' + b.head.map(function (x, i) { return '<td style="' + td + 'width:' + W[i] + ';text-align:center;font-weight:700">' + x + '</td>'; }).join('') + '</tr>';
+        b.rows.forEach(function (row) { h += '<tr>' + row.map(function (c, i) { return '<td style="' + td + (i === 0 ? 'text-align:center;' : '') + 'word-break:break-word">' + esc(c) + '</td>'; }).join('') + '</tr>'; });
+        h += '</table>';
+      }
+    });
+    var left = m.ttdJabatan.length > 30 ? 378 : 453.6;
+    h += '<div style="height:36px"></div><div class="sp-sg" style="margin-left:' + left + 'px;width:' + (680.3 - left).toFixed(1) + 'px"><div>' + esc(m.tgl) + '</div><div>' + esc(m.ttdJabatan) + '</div>' +
+         '<div style="height:66px"></div><div style="font-weight:700">' + esc(m.nama) + '</div><div>NIP ' + esc(m.nip) + '</div></div>';
+    return h;
+  }
+  var rafG = 0;
+  function renderGen() {
+    cancelAnimationFrame(rafG);
+    rafG = requestAnimationFrame(function () {
+      var paper = $('#sgPaper'); if (!paper) return;
+      paper.innerHTML = genPreviewHTML();
+      fitGen();
+      var o = $('#sgRentang'); if (o) { var rg = rentang(S); o.textContent = rg.text ? 'Tertulis di surat: ' + rg.text : ''; }
+    });
+  }
+  function fitGen() {
+    var wrap = $('#sgWrap'), paper = $('#sgPaper'); if (!wrap || !paper) return;
+    var w = wrap.clientWidth; if (!w) return;
+    var k = Math.min(1, w / 793.7);
+    paper.style.transform = 'scale(' + k + ')';
+    wrap.style.height = (1247.4 * k) + 'px';
+  }
+
+  function pegRows() {
+    var host = $('#sgPeg'); if (!host) return;
+    var izin = S.jenis === 'izin', list = izin ? S.pegawai.slice(0, 1) : S.pegawai;
+    host.innerHTML = list.map(function (x, i) {
+      return '<div class="sg-peg"><div class="sg-peg-g">' +
+        '<div class="sp-f"><label>Nama &amp; gelar</label><input data-pi="' + i + '" data-pf="nama" value="' + esc(x.nama) + '"></div>' +
+        '<div class="sp-f"><label>NIP</label><input data-pi="' + i + '" data-pf="nip" value="' + esc(x.nip) + '"></div>' +
+        '<div class="sp-f"><label>Jabatan</label><input data-pi="' + i + '" data-pf="jabatan" value="' + esc(x.jabatan) + '"></div></div>' +
+        (!izin && S.pegawai.length > 1 ? '<button type="button" class="btn btn-light sp-mini" data-pdel="' + i + '"><i class="fa-solid fa-trash"></i> Hapus</button>' : '') + '</div>';
+    }).join('');
+  }
+  function pickOptions() {
+    var sel = $('#sgPick'); if (!sel) return;
+    var g = []; try { g = state.guru || []; } catch (e) {}
+    sel.innerHTML = '<option value="">&mdash; Pilih pegawai &mdash;</option>' + g.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.nama) + '</option>'; }).join('');
+  }
+  function syncGen() {
+    var izin = S.jenis === 'izin';
+    $$('#spGridGen [data-sg]').forEach(function (el) {
+      var v = S[el.getAttribute('data-sg')];
+      if (el.type === 'radio') el.checked = (el.value === v); else el.value = v == null ? '' : v;
+    });
+    $$('#spGridGen [data-only]').forEach(function (el) { el.style.display = el.getAttribute('data-only') === (izin ? 'izin' : 'tugas') ? '' : 'none'; });
+    var t = $('#sgPegTitle'); if (t) t.textContent = izin ? 'Pegawai yang Diberi Izin' : 'Pegawai yang Ditugaskan';
+    var t2 = $('#sgIsiTitle'); if (t2) t2.textContent = izin ? 'Isi Surat Izin' : 'Isi Surat Tugas';
+    var tl = $('#sgTglLbl'); if (tl) tl.textContent = izin ? 'Izin mulai tanggal' : 'Tugas mulai tanggal';
+    var add = $('#sgAddPeg'); if (add) add.style.display = izin ? 'none' : '';
+    var kn = $('#sgKopName'); if (kn) kn.textContent = D.master.sekolah || '-';
+    var km = $('#sgKopMode'); if (km) km.textContent = D.master.kopMode === 'image' ? 'Kop: gambar yang diunggah' : 'Kop: otomatis dari data master';
+    pickOptions(); pegRows();
+  }
+  function applyMode() {
+    var sec = $('#sptjmView'); if (!sec) return;
+    sec.classList.toggle('sp-mode-gen', MODE === 'gen');
+    $$('.sp-tab', sec).forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-spmode') === MODE); });
+    if (MODE === 'gen') { syncGen(); renderGen(); loadDocx().catch(function () {}); }
+    else { renderPreview(); }
+    window.scrollTo(0, 0);
+  }
+
+  function downloadSurat() {
+    var m = suratModel(D, kep(), S);
+    if (!compute(D, kep(), {}).nama) { say('Nama kepala sekolah belum diisi (isi di tab Surat SPTJM atau menu Absensi).'); return; }
+    if (!S.tanggal) { say('Titimangsa belum dipilih.'); return; }
+    if (!(S.pegawai[0] && (S.pegawai[0].nama || '').trim())) { say('Nama pegawai belum diisi.'); return; }
+    if (S.jenis !== 'izin' && !(S.tujuan || '').trim()) { say('Kegiatan / maksud tugas belum diisi.'); return; }
+    if (!S.tglMulai) { say(S.jenis === 'izin' ? 'Tanggal izin belum dipilih.' : 'Tanggal tugas belum dipilih.'); return; }
+    if (D.master.kopMode === 'image' && !D.master.kopImg) { say('Gambar kop belum diunggah. Unggah gambar atau pilih kop otomatis di tab Surat SPTJM.'); return; }
+    say('Menyiapkan dokumen Word…');
+    loadDocx().then(function (docx) {
+      return docx.Packer.toBlob(buildSurat(docx, D, kep(), S));
+    }).then(function (blob) {
+      var name = m.fileLabel + '.docx';
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      say(m.judul.charAt(0) + m.judul.slice(1).toLowerCase() + ' (F4) berhasil diunduh: ' + name);
+    }).catch(function (err) {
+      console.error(err);
+      say('Gagal membuat Word. Pastikan perangkat terhubung internet (pustaka dokumen dimuat dari CDN) lalu coba lagi.');
+    });
+  }
+
+  function initGen(sec) {
+    loadSurat();
+    $$('.sp-tab', sec).forEach(function (b) { b.addEventListener('click', function () { MODE = b.getAttribute('data-spmode'); applyMode(); }); });
+    var grid = $('#spGridGen', sec);
+    function onGen(e) {
+      var el = e.target, key = el.getAttribute && el.getAttribute('data-sg');
+      if (key) {
+        S[key] = el.value;
+        if (key === 'jenis') { syncGen(); }
+        saveSurat(); renderGen(); return;
+      }
+      var pi = el.getAttribute && el.getAttribute('data-pi');
+      if (pi != null) { S.pegawai[+pi][el.getAttribute('data-pf')] = el.value; saveSurat(); renderGen(); }
+    }
+    grid.addEventListener('input', onGen); grid.addEventListener('change', onGen);
+    grid.addEventListener('click', function (e) {
+      var del = e.target.closest && e.target.closest('[data-pdel]');
+      if (del) { S.pegawai.splice(+del.getAttribute('data-pdel'), 1); if (!S.pegawai.length) S.pegawai.push({ nama: '', nip: '', jabatan: 'Guru' }); saveSurat(); pegRows(); renderGen(); }
+    });
+    $('#sgAddPeg').addEventListener('click', function () { S.pegawai.push({ nama: '', nip: '', jabatan: 'Guru' }); saveSurat(); pegRows(); renderGen(); });
+    $('#sgPick').addEventListener('change', function (e) {
+      var id = e.target.value; if (!id) return;
+      var g = null; try { g = state.guru.filter(function (x) { return String(x.id) === String(id); })[0]; } catch (er) {}
+      if (!g) return;
+      var row = { nama: g.nama || '', nip: g.nip || '', jabatan: g.jabatan || 'Guru' };
+      if (S.jenis === 'izin' || (S.pegawai.length === 1 && !(S.pegawai[0].nama || '').trim())) S.pegawai[0] = row; else S.pegawai.push(row);
+      e.target.value = ''; saveSurat(); pegRows(); renderGen();
+    });
+    $('#sgToday').addEventListener('click', function () { S.tanggal = suratDefaults().tanggal; saveSurat(); syncGen(); renderGen(); });
+    $('#sgEditKop').addEventListener('click', function () { MODE = 'sptjm'; applyMode(); });
+    $('#sgDownload').addEventListener('click', downloadSurat);
+    window.addEventListener('resize', fitGen);
+  }
+
+
   /* --- Template menu & tampilan --- */
   var VIEW_HTML = '' +
 '<div class="topbar"><div><div class="eyebrow">Administrasi sekolah</div><h2>Cetak SPTJM</h2></div>' +
 ' <div class="top-actions"><button class="btn btn-light" id="spReset" type="button"><i class="fa-solid fa-rotate-left"></i> Reset Master</button>' +
 ' <button class="btn btn-primary" id="spDownload" type="button"><i class="fa-solid fa-file-word"></i> Unduh Word (F4)</button></div></div>' +
-'<div class="sp-grid">' +
+TABS_HTML +
+'<div class="sp-grid" id="spGridSptjm">' +
 ' <div class="sp-forms">' +
 '  <section class="sp-card"><h3><i class="fa-solid fa-school"></i> Data Master Sekolah <small>untuk kop surat</small></h3>' +
 '   <div class="sp-seg" role="group" aria-label="Jenis kop">' +
@@ -1454,7 +1848,7 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
 '  <div class="sp-paperwrap" id="spWrap"><div class="sp-paper" id="spPaper"></div></div>' +
 '  <button class="btn btn-primary btn-full" id="spDownload2" type="button" style="margin-top:12px"><i class="fa-solid fa-file-word"></i> Unduh Word (.docx) F4</button>' +
 ' </section></div>' +
-'</div>';
+'</div>' + GEN_HTML;
 
   var MENU_HTML = '<div class="sp-menu-wrap"><div class="side-label">Menu</div><div class="side-card sp-menu">' +
     '<button type="button" class="sp-menu-btn active" data-view="absensi"><i class="fa-solid fa-table-list"></i><span>Absensi Manual GTK</span></button>' +
@@ -1464,20 +1858,7 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
   function previewHTML() {
     var M = D.master, I = D.isian, T = compute(D, kep(), ctx());
     var px = function (pt) { return (pt * 4 / 3).toFixed(2) + 'px'; };
-    var h = '';
-    if (M.kopMode === 'image' && M.kopImg) {
-      h += '<div style="text-align:center;margin-bottom:8px"><img src="' + M.kopImg + '" style="width:100%;display:block"></div>';
-    } else {
-      var lh = 88 * 96 / 96;
-      h += '<div class="sp-kop"><div class="sp-kop-l">' + (M.logo ? '<img src="' + M.logo + '" style="height:' + lh + 'px">' : '') + '</div><div class="sp-kop-c" style="width:' + (T.kopTextW * 4 / 3).toFixed(1) + 'px">' +
-        '<div style="font-size:' + px(T.pemPt) + '">' + esc(M.pemerintah) + '</div>' +
-        '<div style="font-size:' + px(T.dinasPt) + '">' + esc(M.dinas) + '</div>' +
-        '<div style="font-size:' + px(T.sekolahPt) + '">' + esc(M.sekolah) + '</div>' +
-        '<div style="font-size:' + px(T.kecPt) + '">' + esc(M.kecamatan) + '</div>' +
-        '<div style="font-size:' + px(T.alamatPt) + '">' + esc(M.alamatKop) + '</div>' +
-        (T.kontakLine ? '<div style="font-size:' + px(T.kontakPt) + ';font-weight:400;color:#00f">' + esc(T.kontakLine) + '</div>' : '') +
-        '</div><div class="sp-kop-r"></div></div><div class="sp-rule"></div>';
-    }
+    var h = kopHTML(T, M);
     h += '<div style="height:16px"></div><div class="sp-t" style="text-align:center;font-weight:700">' + TEXT.judul + '</div><div style="height:32px"></div>';
     h += '<div class="sp-l">' + TEXT.pembuka + '</div>';
     var id = function (a, b, bold) { return '<div class="sp-id"><span>' + a + '</span><span>:</span><span' + (bold ? ' style="font-weight:700"' : '') + '>' + esc(b) + '</span></div>'; };
@@ -1616,7 +1997,7 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
     document.body.classList.toggle('view-sptjm', v === 'sptjm');
     $$('.sp-menu-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-view') === v); });
     try { localStorage.setItem(VIEW_KEY, v); } catch (e) {}
-    if (v === 'sptjm') { syncFields(); renderPreview(); loadDocx().catch(function () {}); }
+    if (v === 'sptjm') { syncFields(); renderPreview(); loadDocx().catch(function () {}); if (MODE === 'gen') applyMode(); }
     window.scrollTo(0, 0);
   }
 
@@ -1652,6 +2033,7 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
     });
     $('#spDownload').addEventListener('click', download);
     $('#spDownload2').addEventListener('click', download);
+    initGen(sec);
     $('#spReset').addEventListener('click', function () {
       if (!confirm('Kembalikan data master sekolah dan isian SPTJM ke pengaturan bawaan? (Nama & NIP kepala sekolah serta data Absensi tidak berubah.)')) return;
       D = defaults(); saveStore(); syncFields(); renderPreview(); say('Data master SPTJM dikembalikan ke bawaan.');
@@ -2317,7 +2699,7 @@ async function merge(){save(cur);var H=SL.harian,B=SL.bulanan;if(!H.bytes||!B.by
 var GUIDE='<div class="pa-head"><div><h2>Panduan Penggunaan Aplikasi</h2><p>Langkah demi langkah memakai semua menu pada aplikasi Absensi GTK • Kec. Babelan.</p></div><button type="button" class="pa-b" id="tourStart"><i class="fa-solid fa-route"></i> Mulai Panduan Interaktif</button></div>'+
 '<div class="pa-card"><h3><i class="fa-solid fa-compass"></i> 1. Mengenal menu</h3><ul><li><b>Absensi Manual GTK</b> — membuat &amp; mencetak lembar absensi bulanan/mingguan.</li><li><b>Cetak SPTJM</b> — membuat surat SPTJM dan mengunduhnya sebagai Word (F4).</li><li><b>Impor PDF &amp; TTD</b> — memasang tanda tangan, stempel, dan titimangsa pada PDF (4 tab: Satu File, Sikawan Harian, Sikawan Bulanan, Penggabungan).</li><li><b>Dashboard Administrasi</b> dan <b>Backup Center</b> — ringkasan administrasi serta pencadangan data.</li><li><b>Impor Excel</b> dan <b>Template</b> (berdampingan satu baris) — mengimpor daftar pegawai dari Excel (unduh templatenya dahulu) tanpa berpindah halaman.</li><li><b>Impor Jam Presensi (PDF)</b> — mengisi jam datang &amp; pulang di Rekap Absensi dari file log presensi (E-Absensi).</li><li><b>Panduan Penggunaan</b> — halaman ini.</li></ul></div>'+
 '<div class="pa-card"><h3><i class="fa-solid fa-table-list"></i> 2. Absensi Manual GTK</h3><ol><li>Pada panel kiri, pilih <b>Bulan</b>, <b>Tahun</b>, <b>Minggu ke</b>, dan centang <b>Hari aktif</b>.</li><li>Isi <b>Pengesahan kepala sekolah</b> (nama &amp; gelar, NIP).</li><li>Tambah pegawai lewat <b>Tambah pegawai</b> (nama, jam datang, jam pulang), atau menu <b>Impor Excel</b> di sidebar (unduh <b>Template</b> dahulu agar format sesuai).</li><li>Klik <b>Isi Jam Otomatis</b> untuk mengisi jam, atau <b>Kosongkan Jam</b> untuk menghapusnya. Gunakan kolom cari untuk menemukan pegawai.</li><li>Cetak lewat <b>Cetak / Simpan PDF F4</b> (tombol hijau di samping <b>Kosongkan Jam</b>, ukuran F4 landscape), atau <b>Ekspor Excel</b>. Gunakan <b>Reset Data</b> hanya bila ingin memulai dari awal.</li></ol></div>'+
-'<div class="pa-card"><h3><i class="fa-solid fa-file-signature"></i> 3. Cetak SPTJM</h3><ol><li>Lengkapi <b>Data Master Sekolah</b> (logo atau gambar kop) dan <b>Data Kepala Sekolah</b>.</li><li>Isi <b>Isian SPTJM</b>, termasuk <b>Titimangsa</b> (tombol <b>Hari ini</b> mengisi tanggal otomatis).</li><li>Periksa <b>Pratinjau</b>, lalu klik <b>Unduh Word (.docx) F4</b>.</li></ol></div>'+
+'<div class="pa-card"><h3><i class="fa-solid fa-file-signature"></i> 3. Cetak SPTJM</h3><ol><li>Lengkapi <b>Data Master Sekolah</b> (logo atau gambar kop) dan <b>Data Kepala Sekolah</b>.</li><li>Isi <b>Isian SPTJM</b>, termasuk <b>Titimangsa</b> (tombol <b>Hari ini</b> mengisi tanggal otomatis).</li><li>Periksa <b>Pratinjau</b>, lalu klik <b>Unduh Word (.docx) F4</b>.</li><li>Untuk <b>Surat Tugas (Dinas Luar)</b> atau <b>Surat Izin</b>, buka tab <b>Generator Surat Otomatis (F4)</b> di atas halaman &mdash; kop suratnya otomatis memakai Data Master Sekolah.</li></ol></div>'+
 '<div class="pa-card"><h3><i class="fa-solid fa-file-pdf"></i> 4. Impor PDF &amp; TTD</h3><p><b>Langkah awal (sekali saja, tersimpan di browser dan dipakai semua tab):</b></p><ol><li>Pada kartu <b>2. Tanda tangan &amp; stempel</b>, klik <b>Unggah</b> untuk TTD Guru, TTD Kepala Sekolah, dan Stempel (PNG/JPG). Latar putih dihapus otomatis.</li><li>Atur ukuran dengan slider bila perlu (awal: TTD ±4 cm, stempel ±3,5 cm).</li><li>Pada kartu <b>3. Titimangsa</b>, centang ganti tanggal otomatis, pilih tanggal (atau <b>Gunakan hari ini</b>). Isi <b>Tempat</b> hanya jika PDF belum memiliki titimangsa.</li></ol>'+
 '<p><b>Tab Satu File</b> — untuk satu PDF apa pun: impor PDF → TTD, stempel, dan tanggal terpasang otomatis → klik <b>Unduh PDF Hasil</b>.</p><p><b>Tab Upload Sikawan Harian</b> dan <b>Upload Sikawan Bulanan</b> — cara kerjanya sama, tetapi masing-masing menyimpan file dan posisi TTD sendiri. Pindah tab tidak menghapus pekerjaan di tab lain. Unduh hasil per file dengan <b>Unduh PDF Hasil</b>.</p>'+
 '<p><b>Tab Penggabungan</b> — menggabungkan Harian + Bulanan menjadi satu PDF:</p><ol><li>Klik area unggah dan pilih kedua file sekaligus; aplikasi mengenali Harian/Bulanan dari nama file atau isi dokumen. Bisa juga mengunggah satu per satu (atau file sudah dimuat dari tab Harian/Bulanan).</li><li>Baca <b>pemeriksaan otomatis</b> tiap file: jumlah kolom terdeteksi, TTD/stempel terpasang, titimangsa. Tanda ⚠ menjelaskan apa yang kurang.</li><li>Pilih urutan (Harian dulu / Bulanan dulu), biarkan <b>Pasang TTD, stempel &amp; titimangsa otomatis</b> tercentang, isi nama file, lalu klik <b>Gabungkan &amp; Unduh PDF</b>.</li></ol>'+
