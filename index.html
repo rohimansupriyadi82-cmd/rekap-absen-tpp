@@ -3068,8 +3068,8 @@ var MONTHS=['JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','
 var FIELDS=[{k:'sekolah',x:439,y:583,w:338},{k:'kecamatan',x:442,y:676,w:333},{k:'tahun',x:450,y:760,w:313},{k:'bulan',x:466,y:844.5,w:287}];
 var F2=[{k:'sekolah',x:781,y:703,w:221},{k:'kecamatan',x:791,y:798,w:219},{k:'tahun',x:815,y:894.5,w:197},{k:'bulan',x:831,y:992.5,w:184}];
 /* daftar desain cover: bg=gambar latar (teks isian sudah dihapus), fields=posisi teks isian, themes=mendukung pilihan warna */
-var DESIGNS=[{id:'d1',n:'Desain 1 — Berkas Laporan SIKAWAN',bg:BG,fields:FIELDS,fs:34.5,ls:-.04,fam:"'Plus Jakarta Sans','Montserrat','Poppins',Arial,sans-serif",wt:800,col:'#0b0f1a',dy:.0355,sx:1,themes:true},
- {id:'d2',n:'Desain 2 — Pendidikan Bermutu',bg:BG2,fields:F2,fs:37,ls:0,fam:"'Barlow Condensed','Arial Narrow',Arial,sans-serif",wt:700,col:'#08106f',dy:.05,sx:.96,themes:false}];
+var DESIGNS=[{id:'d1',n:'Desain 1 — Berkas Laporan SIKAWAN',bg:BG,fields:FIELDS,fs:34.5,ls:-.04,fam:"'Plus Jakarta Sans','Montserrat','Poppins',Arial,sans-serif",wt:800,col:'#0b0f1a',dy:.0355,sx:1,themes:true,mask:true},
+ {id:'d2',n:'Desain 2 — Pendidikan Bermutu',bg:BG2,fields:F2,fs:37,ls:0,fam:"'Barlow Condensed','Arial Narrow',Arial,sans-serif",wt:700,col:'#08106f',dy:.05,sx:.96,themes:true,auto:true,tcol:true}];
 var cur=DESIGNS[0];
 function designById(id){for(var i=0;i<DESIGNS.length;i++)if(DESIGNS[i].id===id)return DESIGNS[i];return DESIGNS[0]}
 var DEF={desain:'d1',sekolah:'SDN MUARA BAKTI 01',kecamatan:'BABELAN',tahun:'2026',bulan:'NOVEMBER',fit:'stretch',tema:'asli',cu:'#1f4fb0',ca:'#f5b800'};
@@ -3108,6 +3108,7 @@ var THEMES=[
  {id:'marunturkis',n:'Marun & Tosca — Artistik',T:{h:350,s:.85,l:.8,lo:0},G:TURQ,c:['#8c1230','#19c3c9']},
  {id:'kustom',n:'Kustom (pilih sendiri)',c:['#1f4fb0','#f5b800']}
 ];
+function txtCol(){if(cur.tcol&&C.tema!=='asli'){var t=themeById(C.tema),p=t.id==='kustom'?C.cu:t.c[0],c=hex2hsl(p);return 'hsl('+Math.round(c.h)+','+Math.round(Math.min(c.s,.9)*100)+'%,'+Math.round(Math.min(c.l*.55,.2)*100)+'%)'}return cur.col}
 function themeById(id){for(var i=0;i<THEMES.length;i++)if(THEMES[i].id===id)return THEMES[i];return THEMES[0]}
 function hex2hsl(h){h=String(h||'#000').replace('#','');if(h.length===3)h=h.replace(/./g,'$&$&');var r=parseInt(h.substr(0,2),16)/255,g=parseInt(h.substr(2,2),16)/255,b=parseInt(h.substr(4,2),16)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn,hh=0,ss=0;
  if(d){ss=l>.5?d/(2-mx-mn):d/(mx+mn);hh=mx===r?((g-b)/d+(g<b?6:0)):mx===g?((b-r)/d+2):((r-g)/d+4);hh*=60}return{h:hh,s:ss,l:l}}
@@ -3116,23 +3117,43 @@ function params(){var t=themeById(C.tema);
  if(t.id==='kustom'){var u=hex2hsl(C.cu),a=hex2hsl(C.ca),cl=function(v,a,b){return Math.max(a,Math.min(b,v))};
   return{T:{h:u.h,s:cl(u.s/.8,0,1.4),l:cl(u.l/.36,.4,1.7),lo:0},G:{h:a.h,s:cl(a.s/.9,0,1.3),l:cl(a.l/.55,.45,1.6),lo:0}}}
  return{T:t.T||{h:228,s:1,l:1,lo:0},G:t.G||GOLD}}
-var base=null,MK=null,RC=null,busy=0;
-function ensureBase(){return new Promise(function(ok,no){if(base)return ok(base);loadImg(BG).then(function(im){var c=document.createElement('canvas');c.width=IW;c.height=IH;var x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);base=x.getImageData(0,0,IW,IH);
+var base=null,MK=null,RC=null,busy=0,DET=null,BASES={};
+function ensureBase(){var d=cur,id=d.id;return new Promise(function(ok,no){if(BASES[id]){base=BASES[id].img;MK=BASES[id].mk;DET=BASES[id].det;return ok(base)}
+ loadImg(d.bg).then(function(im){var c=document.createElement('canvas');c.width=IW;c.height=IH;var x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);var img=x.getImageData(0,0,IW,IH);
+  var fin=function(mk){var det=d.auto?detect(img):null;BASES[id]={img:img,mk:mk,det:det};base=img;MK=mk;DET=det;ok(img)};
+  if(!d.mask)return fin(null);
   /* area tokoh pegawai (baju Korpri, hijab, map) dilindungi: warna aslinya tidak diubah */
-  loadImg(MASKB).then(function(mi){var mc=document.createElement('canvas');mc.width=mi.width;mc.height=mi.height;var mx=mc.getContext('2d',{willReadFrequently:true});mx.drawImage(mi,0,0);var md=mx.getImageData(0,0,mi.width,mi.height).data;MK=new Uint8Array(IW*IH);
-   for(var yy=0;yy<mi.height;yy++)for(var xx=0;xx<mi.width;xx++){MK[(yy+MY)*IW+xx+MX]=md[(yy*mi.width+xx)*4]}ok(base)},function(){MK=null;ok(base)})},no)})}
+  loadImg(MASKB).then(function(mi){var mc=document.createElement('canvas');mc.width=mi.width;mc.height=mi.height;var mx=mc.getContext('2d',{willReadFrequently:true});mx.drawImage(mi,0,0);var md=mx.getImageData(0,0,mi.width,mi.height).data,mk=new Uint8Array(IW*IH);
+   for(var yy=0;yy<mi.height;yy++)for(var xx=0;xx<mi.width;xx++){mk[(yy+MY)*IW+xx+MX]=md[(yy*mi.width+xx)*4]}fin(mk)},function(){fin(null)})},no)})}
+function cd(a,b){var d=Math.abs(a-b)%360;return d>180?360-d:d}
+/* desain dengan deteksi otomatis: cari 2 warna dominan gambar (utama & aksen); warna kulit (jingga-muda kurang jenuh), putih, abu, dan hitam diabaikan */
+function detect(img){var s=img.data,n=s.length,H=new Float64Array(72),L=new Float64Array(72),S=new Float64Array(72);
+ for(var i=0;i<n;i+=16){var r=s[i]/255,g=s[i+1]/255,b=s[i+2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;if(d<.12||l<.1||l>.8)continue;
+  var sat=l>.5?d/(2-mx-mn):d/(mx+mn);if(sat<.35)continue;
+  var h=mx===r?((g-b)/d+(g<b?6:0)):mx===g?((b-r)/d+2):((r-g)/d+4);h*=60;if(h>=8&&h<=40&&sat<.65)continue;
+  var k=Math.floor(h/5)%72,w=sat*(1-Math.abs(2*l-1));H[k]+=w;L[k]+=w*l;S[k]+=w*sat}
+ var sm3=[];for(var k=0;k<72;k++)sm3[k]=H[(k+71)%72]+2*H[k]+H[(k+1)%72];
+ function peak(skip){var best=-1,bv=0;for(var k=0;k<72;k++){if(skip>=0){var dk=Math.abs(k-skip);if(Math.min(dk,72-dk)<10)continue}if(sm3[k]>bv){bv=sm3[k];best=k}}return best<0?null:{k:best,v:bv}}
+ function stat(k){var sx=0,sy=0,w=0,l=0,ss=0;for(var o=-3;o<=3;o++){var j=(k+o+72)%72,a=(j*5+2.5)*Math.PI/180;sx+=H[j]*Math.cos(a);sy+=H[j]*Math.sin(a);w+=H[j];l+=L[j];ss+=S[j]}
+  if(!w)return null;var h=Math.atan2(sy,sx)*180/Math.PI;return{h:(h+360)%360,l:l/w,s:ss/w}}
+ var A=peak(-1);if(!A||A.v<50)return null;var a=stat(A.k);if(!a)return null;var B=peak(A.k),b=null;if(B&&B.v>=.12*A.v)b=stat(B.k);
+ return{A:a,B:b}}
 function sm(x){x=x<0?0:x>1?1:x;return x*x*(3-2*x)}
 function h2c(p,q,t){if(t<0)t+=1;if(t>1)t-=1;return t<1/6?p+(q-p)*6*t:t<1/2?q:t<2/3?p+(q-p)*(2/3-t)*6:p}
-function recolor(P){var src=base.data,out=new ImageData(IW,IH),o=out.data,n=src.length,T=P.T,G=P.G;
+function recolor(P){var src=base.data,out=new ImageData(IW,IH),o=out.data,n=src.length,T=P.T,G=P.G,CL=[];
+ if(DET){var cl2=function(v,a,b){return Math.max(a,Math.min(b,v))},X=[DET.A];if(DET.B)X.push(DET.B);
+  /* warna yang lebih gelap = warna utama (T), yang lebih terang = aksen (G); nilai acuan sama dengan Desain 1 (utama s .8 / l .36, aksen s .9 / l .55) */
+  X.forEach(function(c,ix){var dark=X.length>1?(c.l<=X[1-ix].l):(c.l<.5),K=dark?T:G,rs=dark?.8:.9,rl=dark?.36:.55;CL.push({h:c.h,l:c.l,K:{h:K.h,s:K.s*cl2(rs/Math.max(c.s,.2),.4,2.2),l:K.l*cl2(rl/Math.max(c.l,.12),.4,2.5),lo:K.lo}})})}
  for(var i=0;i<n;i+=4){var r=src[i]/255,g=src[i+1]/255,b=src[i+2]/255,mx=r>g?(r>b?r:b):(g>b?g:b),mn=r<g?(r<b?r:b):(g<b?g:b),l=(mx+mn)/2,d=mx-mn,h=0,s=0;
   o[i]=src[i];o[i+1]=src[i+1];o[i+2]=src[i+2];o[i+3]=255;
   if(d<.04)continue;
   s=l>.5?d/(2-mx-mn):d/(mx+mn);
   h=mx===r?((g-b)/d+(g<b?6:0)):mx===g?((b-r)/d+2):((r-g)/d+4);h*=60;
-  var w=0,K;
-  var wb=sm((h-180)/12)*(1-sm((h-262)/12))*sm((s-.2)/.15)*(1-sm((l-.5)/.12));
+  var w=0,K,h0;
+  if(!DET){var wb=sm((h-180)/12)*(1-sm((h-262)/12))*sm((s-.2)/.15)*(1-sm((l-.5)/.12));
   var wg=sm((h-34)/6)*(1-sm((h-64)/8))*sm((s-.4)/.15)*sm((l-.25)/.1)*(1-sm((l-.86)/.06));
-  if(wb>wg){w=wb;K=T;var h0=228}else{w=wg;K=G;h0=45}
+  if(wb>wg){w=wb;K=T;h0=228}else{w=wg;K=G;h0=45}}
+  else if(!(h>=8&&h<=40&&s<.65)){/* warna kulit dilindungi */for(var ci=0;ci<CL.length;ci++){var cc=CL[ci],wc=(1-sm((cd(h,cc.h)-20)/14))*sm((s-.2)/.15)*(1-sm((l-(cc.l+.2))/.12))*sm((l-.05)/.05);if(wc>w){w=wc;K=cc.K;h0=cc.h}}}
   if(MK){var mv=MK[i>>2];if(mv)w*=1-mv/255}
   if(w<.01)continue;
   var nh=K.h+(h-h0)*.6,ns=Math.min(1,s*K.s),nl=Math.min(1,Math.max(0,l*K.l+K.lo));
@@ -3141,9 +3162,10 @@ function recolor(P){var src=base.data,out=new ImageData(IW,IH),o=out.data,n=src.
   o[i]=Math.round((r+(rr-r)*w)*255);o[i+1]=Math.round((g+(gg-g)*w)*255);o[i+2]=Math.round((b+(bb-b)*w)*255)}
  return out}
 /* terapkan warna terpilih ke pratinjau; hasilnya juga dipakai untuk cetak & PNG */
-async function applyTheme(){var ticket=++busy,img=$('#cvBg'),msg=$('#cvBusy'),P=params();
+async function applyTheme(){var ticket=++busy,img=$('#cvBg'),msg=$('#cvBusy'),P=params();layoutText();
  if(!P||!cur.themes){RC=null;if(img&&img.src!==cur.bg)img.src=cur.bg;if(msg)msg.textContent='';return}
  try{if(msg)msg.textContent='Menerapkan warna…';await ensureBase();if(ticket!==busy)return;
+  if(cur.auto&&!DET){RC=null;if(img)img.src=cur.bg;if(msg)msg.textContent='Warna desain ini tidak dapat dideteksi; desain asli ditampilkan.';return}
   await new Promise(function(r){setTimeout(r,0)});var d=recolor(P);if(ticket!==busy)return;
   var c=document.createElement('canvas');c.width=IW;c.height=IH;c.getContext('2d').putImageData(d,0,0);RC=c;
   if(img)img.src=c.toDataURL('image/jpeg',.94);if(msg)msg.textContent=''}
@@ -3155,7 +3177,7 @@ function paintThemes(){$$('.cv-sw').forEach(function(b){b.classList.toggle('on',
 function fitText(){var art=$('#cvArt');if(!art)return;var aw=art.getBoundingClientRect().width;if(!aw)return;
  FIELDS.forEach(function(f){var el=$('#cvT_'+f.k);if(!el)return;el.style.setProperty('--s','1');var w=el.getBoundingClientRect().width,max=f.w/IW*aw;
   el.style.setProperty('--s',(w>max&&w>0)?(max/w).toFixed(4):'1')})}
-function layoutText(){FIELDS.forEach(function(f){var el=$('#cvT_'+f.k);if(!el)return;var st=el.style;st.left=(f.x/IW*100).toFixed(4)+'%';st.top=(f.y/IH*100).toFixed(4)+'%';st.fontSize='calc(var(--s,1)*'+(cur.fs/IW*100).toFixed(4)+'cqw)';st.color=cur.col;st.fontFamily=cur.fam;st.fontWeight=cur.wt;st.letterSpacing=cur.ls+'em';st.transformOrigin='left center';st.transform='translateY(calc(-50% - '+cur.dy+'em)) scaleX('+cur.sx+')'})}
+function layoutText(){FIELDS.forEach(function(f){var el=$('#cvT_'+f.k);if(!el)return;var st=el.style;st.left=(f.x/IW*100).toFixed(4)+'%';st.top=(f.y/IH*100).toFixed(4)+'%';st.fontSize='calc(var(--s,1)*'+(cur.fs/IW*100).toFixed(4)+'cqw)';st.color=txtCol();st.fontFamily=cur.fam;st.fontWeight=cur.wt;st.letterSpacing=cur.ls+'em';st.transformOrigin='left center';st.transform='translateY(calc(-50% - '+cur.dy+'em)) scaleX('+cur.sx+')'})}
 function setDesign(id,nosave){cur=designById(id);C.desain=cur.id;FIELDS=cur.fields;FS=cur.fs;LS=cur.ls;if(!nosave)save();layoutText();
  $$('.cv-dz').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-desain')===cur.id)});
  var tc=$('#cvThemeCard');if(tc)tc.style.display=cur.themes?'':'none';var dn=$('#cvDzNote');if(dn)dn.textContent=cur.themes?'':'Pilihan warna cover tersedia pada Desain 1.';
@@ -3172,7 +3194,7 @@ async function png(){
   x.drawImage(img,al,0,aw,H);var k=aw/IW;
   FIELDS.forEach(function(f){var t=up(C[f.k]);if(!t)return;var fs=cur.fs*k,fam=cur.fam.replace(/'/g,'"');
    var set=function(){x.font=cur.wt+' '+fs+'px '+fam;if('letterSpacing' in x)x.letterSpacing=(cur.ls*fs)+'px'};
-   set();var w=x.measureText(t).width*cur.sx,s=Math.min(1,f.w*k/w);fs*=s;set();x.fillStyle=cur.col;x.textBaseline='alphabetic';
+   set();var w=x.measureText(t).width*cur.sx,s=Math.min(1,f.w*k/w);fs*=s;set();x.fillStyle=txtCol();x.textBaseline='alphabetic';
    var cap=x.measureText('H').actualBoundingBoxAscent||fs*.72;x.save();x.translate(al+f.x*k,f.y/IH*H+cap/2);x.scale(cur.sx,1);x.fillText(t,0,0);x.restore()});
   c.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Cover_SIKAWAN_'+cur.id.toUpperCase()+'_'+(up(C.sekolah).replace(/[^A-Z0-9]+/g,'_')||'Sekolah')+'_'+up(C.bulan)+'_'+C.tahun+'.png';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);toast('Cover berhasil diunduh (PNG).')},'image/png')
  }catch(e){console.error(e);toast('Gagal membuat PNG. Gunakan tombol Cetak lalu simpan sebagai PDF.')}}
@@ -3202,7 +3224,7 @@ function build(){var v=document.createElement('section');v.id='coverView';
  '<div class="cv-btns"><button type="button" class="cv-btn cv-primary" id="cvPrint"><i class="fa-solid fa-print"></i> Cetak Cover (F4)</button><button type="button" class="cv-btn cv-gold" id="cvPng"><i class="fa-solid fa-image"></i> Unduh PNG</button></div>'+
  '<div class="cv-btns"><button type="button" class="cv-btn" id="cvSync"><i class="fa-solid fa-rotate"></i> Ambil Bulan &amp; Tahun dari Absensi</button><button type="button" class="cv-btn" id="cvReset"><i class="fa-solid fa-rotate-left"></i> Kembalikan Bawaan</button></div>'+
  '<div id="cvMsg" class="pa-sub" style="margin-top:8px;min-height:16px"></div>'+
- '<div class="cv-note"><b>Tips cetak:</b> pada jendela cetak pilih ukuran kertas <b>F4 / Folio (215 × 330 mm)</b>, orientasi <b>Potret</b>, margin <b>Tidak ada</b>, dan aktifkan <b>Grafik latar belakang</b>. Untuk PDF pilih “Simpan sebagai PDF”.</div></div>'+'<div class="pa-card" id="cvThemeCard"><h3><i class="fa-solid fa-palette"></i> Warna Cover</h3><div class="pa-sub" style="margin:-4px 0 10px">Pilih kombinasi warna. Hanya warna cover (banner, bingkai, ikon, gelombang) yang berubah. Tokoh pegawai berbaju Korpri, langit, dan bendera tetap berwarna asli.</div><div class="cv-themes" id="cvThemes">'+THEMES.map(function(t){return '<button type="button" class="cv-sw" data-tema="'+t.id+'"><span class="cv-dot" style="background:linear-gradient(135deg,'+t.c[0]+' 0 50%,'+t.c[1]+' 50% 100%)"></span><span>'+E(t.n)+'</span></button>'}).join('')+'</div>'+
+ '<div class="cv-note"><b>Tips cetak:</b> pada jendela cetak pilih ukuran kertas <b>F4 / Folio (215 × 330 mm)</b>, orientasi <b>Potret</b>, margin <b>Tidak ada</b>, dan aktifkan <b>Grafik latar belakang</b>. Untuk PDF pilih “Simpan sebagai PDF”.</div></div>'+'<div class="pa-card" id="cvThemeCard"><h3><i class="fa-solid fa-palette"></i> Warna Cover</h3><div class="pa-sub" style="margin:-4px 0 10px">Pilih kombinasi warna. Hanya warna dominan cover (banner, bingkai, ikon, gelombang) yang berubah. Warna kulit, tokoh pegawai berbaju Korpri, langit, dan bendera dijaga tetap asli.</div><div class="cv-themes" id="cvThemes">'+THEMES.map(function(t){return '<button type="button" class="cv-sw" data-tema="'+t.id+'"><span class="cv-dot" style="background:linear-gradient(135deg,'+t.c[0]+' 0 50%,'+t.c[1]+' 50% 100%)"></span><span>'+E(t.n)+'</span></button>'}).join('')+'</div>'+
  '<div class="cv-custom" id="cvCustom"><div><label for="cvCu">Warna utama</label><input type="color" id="cvCu"></div><div><label for="cvCa">Warna aksen</label><input type="color" id="cvCa"></div></div><div class="cv-busy" id="cvBusy"></div></div>'+'</div>'+
  '<div class="cv-prev"><h3 class="cv-noprint"><i class="fa-regular fa-eye"></i> Pratinjau <small>F4 · Potret · 215 × 330 mm</small></h3><div class="cv-sheet"><div class="cv-paper" id="cvPaper" data-fit="stretch"><div class="cv-art" id="cvArt"><img class="cv-bg" id="cvBg" alt="Cover Berkas Laporan SIKAWAN" draggable="false">'+tx+'</div></div></div></div></div>';
  return v}
