@@ -2393,49 +2393,79 @@ try{var valid={};state.presLog.forEach(function(o){var g=logOwner(o);if(g)valid[
  if(ch)save();return ch}
 /* isi tabel Rekap sesuai bulan/tahun/minggu yang sedang dipilih */
 function applyPeriode(){ensure();var D=cur(),n=0;
- state.guru.forEach(function(g){var pr=state.presensi[g.id];if(!pr)return;state.hariAktif.forEach(function(day){var k=D[day];if(!k||!pr[k])return;var ak=g.id+'_'+day;if(day==='Sabtu'){var old=state.attendance[ak];if(old&&old.datang===(pr[k].d||'')&&old.pulang===(pr[k].p||''))delete state.attendance[ak];return}state.attendance[ak]={datang:pr[k].d||'',pulang:pr[k].p||''};n++})});
+ state.guru.forEach(function(g){var pr=state.presensi[g.id];if(!pr)return;state.hariAktif.forEach(function(day){var k=D[day],ak0=g.id+'_'+day;if(day!=='Sabtu'&&(!k||!pr[k])){/* tanggal ini tidak ada di log: kosongkan, jangan sisakan jam dari minggu lain */if(state.attendance[ak0]&&(state.attendance[ak0].datang||state.attendance[ak0].pulang))state.attendance[ak0]={datang:'',pulang:''};return}if(!k||!pr[k])return;var ak=g.id+'_'+day;if(day==='Sabtu'){var old=state.attendance[ak];if(old&&old.datang===(pr[k].d||'')&&old.pulang===(pr[k].p||''))delete state.attendance[ak];return}state.attendance[ak]={datang:pr[k].d||'',pulang:pr[k].p||''};n++})});
  save();renderTable();return n}
 
 /* ---------- baca PDF ---------- */
-async function parsePdf(f){await window.PDFSIG.needJs();var doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,lines=[];
- for(var i=1;i<=doc.numPages;i++){var tc=await(await doc.getPage(i)).getTextContent(),its=tc.items.filter(function(t){return t.str&&t.str.trim()}).map(function(t){return{s:t.str.trim(),x:t.transform[4],y:t.transform[5]}}).sort(function(a,b){return b.y-a.y||a.x-b.x}),rows=[];
+/* ---------- ekstraksi baris presensi (sadar posisi: tiap jam dimasukkan ke tanggalnya berdasarkan letak di halaman) ---------- */
+var R_D1=/(^|[^\d])(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})(?!\d)/,R_D2=/(^|[^\d])(\d{4})-(\d{2})-(\d{2})(?!\d)/,
+ SKIPL=/cetak|print|periode|s\/d|sampai|halaman|page|generated|mengetahui|kepala\s+sekolah|tanda\s+tangan/i,
+ R_DAT=/datang|masuk|check[\s-]?in/i,R_PUL=/pulang|keluar|check[\s-]?out/i,R_ANY=/datang|masuk|pulang|keluar|check[\s-]?in|check[\s-]?out/i;
+function timesIn(str){var re=/(^|[^\d:.])(\d{1,2}):(\d{2})(?::\d{2})?(?![\d:])/g,x,a=[];
+ while((x=re.exec(str)))if(+x[2]<24&&+x[3]<60)a.push({t:pad(x[2])+':'+x[3],h:+x[2],i:x.index+x[1].length,e:re.lastIndex});
+ if(!a.length){re=/(^|[^\d.])(\d{1,2})\.(\d{2})(?!\d|\.)/g;while((x=re.exec(str)))if(+x[2]<24&&+x[3]<60)a.push({t:pad(x[2])+':'+x[3],h:+x[2],i:x.index+x[1].length,e:re.lastIndex})}
+ return a}
+function findDate(s){var a=R_D1.exec(s),b=R_D2.exec(s),r=null;
+ if(a&&+a[3]>=1&&+a[3]<=12&&+a[2]>=1&&+a[2]<=31)r={key:a[4]+'-'+pad(a[3])+'-'+pad(a[2]),i:a.index+a[1].length,e:a.index+a[0].length};
+ if(b&&+b[3]>=1&&+b[3]<=12&&+b[4]>=1&&+b[4]<=31){var q={key:b[2]+'-'+b[3]+'-'+b[4],i:b.index+b[1].length,e:b.index+b[0].length};if(!r||q.i<r.i)r=q}
+ if(r&&(+r.key.slice(0,4)<2000||+r.key.slice(0,4)>2100))return null;return r}
+/* sebuah baris adalah "baris tanggal" bila tanggal muncul di awal baris (setelah nomor/hari/nama), bukan di judul, periode, atau footer cetak */
+function anchorOf(L){var s=L.s,m=findDate(s);if(!m)return null;var pre=s.slice(0,m.i),post=s.slice(m.e);
+ if(SKIPL.test(pre)||timesIn(pre).length)return null;
+ if(/^\s*(s\/d|sd|sampai|to|-|–|—)\s*\d{1,2}[-\/.]\d{1,2}[-\/.]\d{4}/i.test(post))return null;
+ m.num=/^\s*\d{1,3}\s*[.)]?\s*$/.test(pre);return m}
+function joinItems(its){var s='',off=[];its.forEach(function(t,k){if(k){var a=its[k-1];s+=(a.w>0&&t.x-(a.x+a.w)<0.5)?'':' '}off.push(s.length);s+=t.s});return{s:s,off:off}}
+function cxOf(t){return t.x+(t.w||0)/2}
+function extractRows(pages){var seen={},cols=null;
+ pages.forEach(function(pl){pl.forEach(function(L){L.a=anchorOf(L)})});
+ /* posisi kolom "Datang"/"Pulang" dari header tabel (bila ada) */
+ for(var pi=0;pi<pages.length&&!cols;pi++){var pl=pages[pi],an=pl.filter(function(L){return L.a});if(!an.length)continue;var top=an[0].y,d=null,p=null;
+  pl.forEach(function(L){if(L.a||L.y<=top)return;L.it.forEach(function(t){if(!d&&/^(jam\s+)?(datang|masuk)$/i.test(t.s))d=cxOf(t);if(!p&&/^(jam\s+)?(pulang|keluar)$/i.test(t.s))p=cxOf(t)})});
+  if(d!=null&&p!=null&&Math.abs(d-p)>15)cols={d:d,p:p}}
+ pages.forEach(function(pl){var an=pl.filter(function(L){return L.a});if(!an.length)return;
+  var gaps=[];for(var i=1;i<an.length;i++){var g=an[i-1].y-an[i].y;if(g>2)gaps.push(g)}gaps.sort(function(a,b){return a-b});var pitch=gaps.length?gaps[gaps.length>>1]:18;
+  an.forEach(function(A,idx){var top=idx?(an[idx-1].y+A.y)/2:A.y+pitch*0.6,bot=idx<an.length-1?(A.y+an[idx+1].y)/2:A.y-pitch*0.6,parts=[];
+   var jj=joinItems(A.it);A.it.forEach(function(t,k){var a=jj.off[k],b=a+t.s.length;if(b<=A.a.e)return;if(a<A.a.e){var cut=A.a.e-a;parts.push({s:t.s.slice(cut),x:t.x+(t.w||0)*cut/t.s.length,w:(t.w||0)*(1-cut/t.s.length),y:t.y})}else parts.push(t)});
+   pl.forEach(function(L){if(L.a||!(L.y<=top&&L.y>bot)||SKIPL.test(L.s))return;L.it.forEach(function(t){parts.push(t)})});
+   parts.sort(function(a,b){return Math.abs(a.y-b.y)<4?a.x-b.x:b.y-a.y});
+   var text='',pos=[];parts.forEach(function(t,k){if(k)text+=' ';pos.push({st:text.length,len:t.s.length,x:t.x,w:t.w||0});text+=t.s});
+   var tm=timesIn(text);
+   if(!tm.length&&!A.a.num)return;
+   var cx=function(k){var o=pos[0];for(var q=0;q<pos.length;q++)if(pos[q].st<=tm[k].i)o=pos[q];return o.x+o.w*((tm[k].i-o.st)+(tm[k].e-tm[k].i)/2)/Math.max(1,o.len)};
+   var ds=[],ps=[],us=[],hasLab=R_ANY.test(text),how='';
+   if(hasLab){var fl=text.search(R_ANY),before=tm.length&&fl>=0&&fl<tm[0].i;
+    tm.forEach(function(t,k){var seg=before?text.slice(k?tm[k-1].e:0,t.i):text.slice(t.e,k+1<tm.length?tm[k+1].i:text.length),a=seg.search(R_DAT),b=seg.search(R_PUL);
+     if(a>=0&&(b<0||a<b))ds.push(t.t);else if(b>=0&&(a<0||b<a))ps.push(t.t);else us.push(t.t)});how='label'}
+   else if(cols){var sp=Math.abs(cols.d-cols.p),lim=Math.max(30,sp*0.8);
+    tm.forEach(function(t,k){var c=cx(k),dd=Math.abs(c-cols.d),dp=Math.abs(c-cols.p);if(Math.min(dd,dp)>lim)return;(dd<=dp?ds:ps).push(t.t)});how='kolom'}
+   else tm.forEach(function(t){us.push(t.t)});
+   var mn=function(a){return a.slice().sort()[0]},mx=function(a){var b=a.slice().sort();return b[b.length-1]},mins=function(t){return +t.slice(0,2)*60+ +t.slice(3)};
+   var d=ds.length?mn(ds):'',p=ps.length?mx(ps):'',cek='';
+   if(!d&&!p&&us.length){
+    if(us.length>1&&mins(mx(us))-mins(mn(us))>=10){d=mn(us);p=mx(us);cek='tanpa label: terawal=datang, terakhir=pulang'}
+    else{var one=mn(us);if(+one.slice(0,2)<12)d=one;else p=one;cek='hanya 1 jam terbaca → dianggap '+(d?'datang':'pulang')}}
+   else if(d&&!p&&us.length){var lt=mx(us);if(lt>d)p=lt}
+   else if(p&&!d&&us.length){var ft=mn(us);if(ft<p)d=ft}
+   if(d&&p&&d>p){var t0=d;d=p;p=t0;cek='urutan jam terbalik di PDF (datang>pulang) → ditukar'}
+   if(d&&p&&d===p){if(+d.slice(0,2)<12)p='';else d='';cek='datang & pulang sama persis → hanya satu yang diisi'}
+   var all=[];tm.forEach(function(t){if(all.indexOf(t.t)<0)all.push(t.t)});
+   var kode=(text.replace(/\d{1,2}[:.]\d{2}(?::\d{2})?/g,' ').match(/\b(LL|NL|TL|CT|DL|S|I|A)\b/g)||[]).join('/');
+   var o=seen[A.a.key];
+   if(o){o.d=[o.d,d].filter(Boolean).sort()[0]||'';var pp=[o.p,p].filter(Boolean).sort();o.p=pp.length?pp[pp.length-1]:'';all.forEach(function(t){if(o.all.indexOf(t)<0)o.all.push(t)});o.all.sort();if(kode&&o.kode.indexOf(kode)<0)o.kode=(o.kode?o.kode+'/':'')+kode;if(cek&&o.cek.indexOf(cek)<0)o.cek=(o.cek?o.cek+'; ':'')+cek;o.n++}
+   else seen[A.a.key]={iso:A.a.key,d:d,p:p,kode:kode,all:all,cek:cek,how:how,n:1}})});
+ return Object.keys(seen).sort().map(function(k){return seen[k]})}
+async function parsePdf(f){await window.PDFSIG.needJs();var doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,lines=[],pages=[];
+ for(var i=1;i<=doc.numPages;i++){var tc=await(await doc.getPage(i)).getTextContent(),its=tc.items.filter(function(t){return t.str&&t.str.trim()}).map(function(t){return{s:t.str.trim(),x:t.transform[4],y:t.transform[5],w:t.width||0}}).sort(function(a,b){return b.y-a.y||a.x-b.x}),rows=[],pl=[];
   its.forEach(function(t){var r=rows[rows.length-1];if(r&&Math.abs(r.y-t.y)<4)r.it.push(t);else rows.push({y:t.y,it:[t]})});
-  rows.forEach(function(r){r.it.sort(function(a,b){return a.x-b.x});lines.push(r.it.map(function(t){return t.s}).join(' '))})}
+  rows.forEach(function(r){r.it.sort(function(a,b){return a.x-b.x});var L={y:r.y,it:r.it,s:joinItems(r.it).s};lines.push(L.s);pl.push(L)});pages.push(pl)}
  var o={file:f.name,nama:'',nip:'',rows:[]};
  /* --- identitas: nama & NIP (nilai boleh berada di baris berikutnya) --- */
  var NAMA=/(?:^|\s)NAMA(?:\s+(?:PEGAWAI|LENGKAP|GURU|GTK))?\s*:\s*(.*)$/i,NIPR=/NIP(?:\s*\/\s*\w+)?\s*:\s*([\d ]{10,})/i;
  lines.some(function(L,i){var m=NAMA.exec(L);if(!m)return false;var v=m[1];if(!v.trim()&&lines[i+1])v=lines[i+1];
   o.nama=v.replace(/\s+(NIP|NIK|NIY|NRP|NUPTK|JABATAN|UNIT|PERIODE|BULAN|TANGGAL|NO\.?)\s*(\/\s*\w+)?\s*:.*$/i,'').replace(/\s+/g,' ').trim();return !!o.nama});
  lines.some(function(L){var m=NIPR.exec(L);if(m){o.nip=m[1].replace(/\s+/g,'');return true}return false});
- /* --- baris presensi --- */
- var TM=function(str){var re=/(^|[^\d:.])(\d{1,2}):(\d{2})(?::\d{2})?(?![\d:])/g,x,a=[];while((x=re.exec(str)))if(+x[2]<24&&+x[3]<60)a.push({t:pad(x[2])+':'+x[3],h:+x[2],i:x.index+x[1].length,e:re.lastIndex});
-  if(!a.length){re=/(^|[^\d.])(\d{1,2})\.(\d{2})(?!\d|\.)/g;while((x=re.exec(str)))if(+x[2]<24&&+x[3]<60)a.push({t:pad(x[2])+':'+x[3],h:+x[2],i:x.index+x[1].length,e:re.lastIndex})}return a};
- var DAT=/datang|masuk/i,PUL=/pulang|keluar/i;
- function collect(rx,mk){var recs=[],cur=null;
-  lines.forEach(function(L){var m=rx.exec(L);
-   if(m){cur={key:mk(m),rest:m[m.length-1]};recs.push(cur);return}
-   /* lanjutan baris yang terpotong: tambahkan bila jam pada baris sebelumnya belum lengkap */
-   if(cur&&TM(cur.rest).length<2&&TM(L).length&&!/NAMA\s*:|NIP\s*:|cetak|print|halaman|page/i.test(L))cur.rest+=' '+L});
-  return recs}
- var recs=collect(/(?:^|\s)(\d{1,3})\s*\.\s*(\d{2})-(\d{2})-(\d{4})\b(.*)$/,function(m){return m[4]+'-'+m[3]+'-'+m[2]});
- if(!recs.length){ /* format tanggal lain: dd/mm/yyyy, dd-mm-yyyy, dd.mm.yyyy, yyyy-mm-dd */
-  recs=collect(/(?:^|\s)(?:\d{1,3}\s*\.?\s+)?(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})\b(.*)$/,function(m){return m[3]+'-'+pad(m[2])+'-'+pad(m[1])})
-   .concat(collect(/(?:^|\s)(\d{4})-(\d{2})-(\d{2})\b(.*)$/,function(m){return m[1]+'-'+m[2]+'-'+m[3]}));
-  recs=recs.filter(function(r){return TM(r.rest).length})}
- var seen={};
- recs.forEach(function(r){var rest=r.rest,tm=TM(rest),d='',p='';
-  var fl=rest.search(/datang|masuk|pulang|keluar/i),before=tm.length&&fl>=0&&fl<tm[0].i;
-  var ds=[],ps=[];
-  tm.forEach(function(t,k){var seg=before?rest.slice(k?tm[k-1].e:0,t.i):rest.slice(t.e,k+1<tm.length?tm[k+1].i:rest.length),a=seg.search(DAT),b=seg.search(PUL);
-   if(a>=0&&(b<0||a<b))ds.push(t.t);else if(b>=0&&(a<0||b<a))ps.push(t.t)});
-  d=ds[0]||'';p=ps.length?ps[ps.length-1]:'';
-  if(!d&&!p&&tm.length){if(tm.length>1){d=tm[0].t;p=tm[tm.length-1].t}else if(tm[0].h<12)d=tm[0].t;else p=tm[0].t}
-  else if(d&&!p&&tm.length>1&&!ps.length){var lt=tm[tm.length-1].t;if(lt>d)p=lt}
-  else if(p&&!d&&tm.length>1&&!ds.length){var ft=tm[0].t;if(ft<p)d=ft}
-  var kode=(rest.match(/\b(LL|NL|TL|CT|DL|S|I|A)\b/g)||[]).join('/');
-  var old=seen[r.key];if(old&&(old.d||old.p)&&!(d||p))return;
-  seen[r.key]={iso:r.key,d:d,p:p,kode:kode}});
- o.rows=Object.keys(seen).sort().map(function(k){return seen[k]});return o}
+ /* --- baris presensi: dibaca per posisi (tanggal -> jam datang/pulang pada barisnya) --- */
+ o.rows=extractRows(pages);if(!o.nama)o.hint=nameFromFile(f.name);return o}
 
 /* ---------- cocokkan nama ---------- */
 /* normalisasi nama: huruf besar, tanpa gelar/tanda baca (Dra., H., S.Pd, M.Pd.I, dst) */
@@ -2471,11 +2501,54 @@ function match(o){var nip=digits(o.nip),hasN=nip.length>=8,G=state.guru,gnip=fun
  /* 3. nama hampir sama; bila NIP keduanya ada dan berbeda, tolak */
  var f=G.filter(function(g){return(sameName(g.nama,o.nama)||sameCompact(g.nama,o.nama))&&!(hasN&&gnip(g).length>=8&&gnip(g)!==nip)});
  if(f.length===1)return f[0];
+ /* 4. tambahan: semua kata nama log ada pada nama pegawai (atau sebaliknya), atau sangat mirip (>=2 kata); wajib unik & NIP tidak bertentangan */
+ var okN=function(g){return !(hasN&&gnip(g).length>=8&&gnip(g)!==nip)};
+ var sb=G.filter(function(g){return okN(g)&&subsetName(g.nama,o.nama)});if(sb.length===1)return sb[0];
+ var gs=guessGuru(o,.9);if(gs&&gs.gap>=.05&&okN(gs.g))return gs.g;
+ if(!norm(o.nama)&&o.hint&&!o.hintUsed)return match({nama:o.hint,nip:o.nip,hintUsed:1});
  return null}
 
+/* ---------- ketahanan impor banyak file ---------- */
+/* dua log dianggap orang yang sama hanya bila namanya sama (NIP sama saja tidak cukup: NIP kosong/seragam sering dipakai banyak orang) */
+function sameLog(a,b){var na=digits(a.nip),nb=digits(b.nip),xa=norm(a.nama),xb=norm(b.nama);
+ if(xa&&xb){if(compact(a.nama)===compact(b.nama))return true;return na.length>=8&&na===nb&&related(a.nama,b.nama)}
+ if(na.length>=8&&nb.length>=8)return na===nb;
+ return !!(a.file&&a.file===b.file)}
+function nameFromFile(fn){var t=String(fn||'').replace(/\.[a-z0-9]+$/i,'').replace(/[_\-.()\[\]]+/g,' ').replace(/\d+/g,' ').replace(/\b(log|record|data|presensi|absensi|rekap|laporan|pegawai|guru|gtk|bulan|pdf|januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\b/gi,' ').replace(/[^A-Za-z ]/g,' ').replace(/\s+/g,' ').trim();return t.length>=3?t.toUpperCase():''}
+function ntok(s){return norm(s).split(' ').filter(Boolean).length}
+function subsetName(a,b){var x=norm(a).split(' ').filter(Boolean),y=norm(b).split(' ').filter(Boolean);if(!x.length||!y.length)return false;var s=x.length<=y.length?x:y,l=x.length<=y.length?y:x;return s.length>=2&&s.every(function(t){return l.indexOf(t)>=0})}
+function guessGuru(o,min){if(ntok(o.nama)<2)return null;var best=null,bs=0,second=0;
+ state.guru.forEach(function(g){if(ntok(g.nama)<2)return;var ca=compact(g.nama),cb=compact(o.nama),sc=1-lev(ca,cb)/Math.max(ca.length,cb.length);if(subsetName(g.nama,o.nama))sc=Math.max(sc,.9);
+  if(sc>bs){second=bs;bs=sc;best=g}else if(sc>second)second=sc});
+ return best&&bs>=min?{g:best,s:bs,gap:bs-second}:null}
+var REP=[];
+function repRender(){var c=document.getElementById('prRepCard');if(!c)return;
+ if(!REP.length){c.style.display='none';c.innerHTML='';return}
+ var ok=0,un=0,bad=0;REP.forEach(function(r){if(r.st==='ok')ok++;else if(r.st==='un')un++;else bad++});
+ var opt=function(sel){return '<option value="">— Pilih pegawai —</option>'+state.guru.map(function(g){return '<option value="'+E(g.id)+'"'+(String(g.id)===String(sel)?' selected':'')+'>'+E(g.nama)+'</option>'}).join('')+'<option value="new">＋ Tambahkan sebagai pegawai baru</option>'};
+ var rows=REP.map(function(r,i){var o=r.o||{},bd,cell;
+  if(r.st==='ok'){var g=state.guru.filter(function(x){return String(x.id)===String(o.gid)})[0];bd='<span class="pr-st ok">✓ Terisi</span>';cell='<b>'+E(g?g.nama:'-')+'</b><br><small>'+o.rows.length+' tanggal terbaca</small>'}
+  else if(r.st==='un'){var gu=guessGuru(o,.85);bd='<span class="pr-st wr">⚠ Perlu dipetakan</span>';cell='<select class="pa-in" style="width:auto;min-width:230px;max-width:100%" data-rpsel="'+i+'">'+opt(r.sel!=null?r.sel:(gu?gu.g.id:''))+'</select> <button type="button" class="pa-b sm" data-rpgo="'+i+'"><i class="fa-solid fa-check"></i> Terapkan</button>'}
+  else{bd='<span class="pr-st bd">✕ Gagal dibaca</span>';cell='<small>'+E(r.note||'')+'</small>'}
+  return '<tr><td style="text-align:left"><b>'+E(o.nama||o.hint||r.file)+'</b><br><small>'+E(r.file)+(o.nip?' · NIP '+E(o.nip):'')+'</small></td><td>'+bd+'</td><td style="text-align:left">'+cell+'</td></tr>'}).join('');
+ c.style.display='block';
+ c.innerHTML='<h3><i class="fa-solid fa-list-check"></i> Hasil impor '+REP.length+' file</h3><div class="pa-sub"><b>'+ok+'</b> terisi otomatis · <b>'+un+'</b> perlu dipetakan · <b>'+bad+'</b> gagal dibaca</div>'+
+  (un?'<div class="pa-actions" style="margin:10px 0"><button type="button" class="pa-b" id="prRepAll"><i class="fa-solid fa-check-double"></i> Terapkan semua pilihan di bawah</button><button type="button" class="pa-b alt" id="prRepNew"><i class="fa-solid fa-user-plus"></i> Tambahkan semua yang belum cocok sebagai pegawai baru</button></div><div class="pa-sub" style="margin-bottom:8px">Nama pada file ini belum ada di daftar pegawai (atau tertulis berbeda). Pilih pegawai yang sesuai di kolom kanan, atau tambahkan sebagai pegawai baru.</div>':'')+
+  '<div class="pr-scroll pr-rep" style="max-height:440px"><table><thead><tr><th style="text-align:left">Nama di file log</th><th>Status</th><th style="text-align:left">Pegawai pada Rekap</th></tr></thead><tbody>'+rows+'</tbody></table></div>'}
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.getAttribute&&t.getAttribute('data-rpsel')!=null){var r=REP[+t.getAttribute('data-rpsel')];if(r)r.sel=t.value}});
+document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('#prRepCard');if(!c)return;
+ var one=e.target.closest('[data-rpgo]'),all=e.target.closest('#prRepAll'),nw=e.target.closest('#prRepNew');if(!one&&!all&&!nw)return;
+ var n=0,skip=0;
+ var run=function(i,sel){var r=REP[i];if(!r||r.st!=='un'||!sel)return;var g;
+  if(sel==='new'){if(!r.o.nama){skip++;return}g='new'}else{g=state.guru.filter(function(x){return String(x.id)===String(sel)})[0];if(!g)return}
+  r.o.done=commit(r.o,g);r.st='ok';n++};
+ if(one){var i=+one.getAttribute('data-rpgo'),sl=$('[data-rpsel="'+i+'"]',c);run(i,sl?sl.value:'')}
+ else REP.forEach(function(r,i){if(r.st!=='un')return;var sl=$('[data-rpsel="'+i+'"]',c);run(i,nw?'new':(sl?sl.value:''))});
+ try{paint()}catch(x){}repRender();
+ say(n?(n+' file berhasil diterapkan ke Rekap Absensi.'):('Belum ada pegawai yang dipilih.'+(skip?' ('+skip+' file tanpa nama terbaca tidak dapat ditambahkan otomatis.)':'')),!n)});
 /* ---------- terapkan ---------- */
 function commit(o,g){ensure();if(g==='new'){g={id:Date.now()+Math.floor(Math.random()*999),nama:o.nama,datang:'06:30',pulang:'14:00'};state.guru.push(g)}
- if(!g.nip&&o.nip)g.nip=o.nip;var key=o.nip||o.nama,li=-1;state.presLog.forEach(function(x,i){if((x.nip||x.nama)===key)li=i});var ent={nama:o.nama,nip:o.nip,gid:g.id,rows:o.rows.map(function(r){return{iso:r.iso,d:r.d,p:r.p,kode:r.kode}})};if(li>=0)state.presLog[li]=ent;else state.presLog.push(ent);
+ if(!g.nip&&o.nip)g.nip=o.nip;var li=-1;state.presLog.forEach(function(x,i){if(String(x.gid)===String(g.id)||sameLog(x,o))li=i});var ent={nama:o.nama,nip:o.nip,gid:g.id,rows:o.rows.map(function(r){return{iso:r.iso,d:r.d,p:r.p,kode:r.kode}})};if(li>=0){var old=state.presLog[li],seen={};ent.rows.forEach(function(r){seen[r.iso]=1});(old.rows||[]).forEach(function(r){if(!seen[r.iso])ent.rows.push(r)});ent.rows.sort(function(x,y){return x.iso<y.iso?-1:1});state.presLog[li]=ent}else state.presLog.push(ent);
  var pr=state.presensi[g.id]=state.presensi[g.id]||{};o.rows.forEach(function(r){pr[r.iso]={d:r.d,p:r.p,k:r.kode}});o.gid=g.id;
  var fr=o.rows.filter(function(r){return r.d||r.p})[0]||o.rows[0],wk=[],best=null;o.rows.forEach(function(r){if(!(r.d||r.p))return;var q=new Date(r.iso+'T00:00:00');if(q.getDay()===0||q.getDay()===6)return;var k=q.getFullYear()+'-'+q.getMonth()+'-'+weekOf(q),e=wk.filter(function(x){return x.k===k})[0];if(!e)wk.push(e={k:k,n:0,dt:q});e.n++});wk.forEach(function(x){if(!best||x.n>best.n)best=x});
  if(fr){var dt=best?best.dt:new Date(fr.iso+'T00:00:00');state.periode.bulan=months[dt.getMonth()];state.periode.tahun=String(dt.getFullYear());state.periode.minggu=String(weekOf(dt));
@@ -2490,10 +2563,10 @@ function stat(o){var n=o.rows.length,hadir=o.rows.filter(function(r){return r.d&
 function fmt(i){var p=i.split('-');return p[2]+'-'+p[1]+'-'+p[0]}
 function card(o,idx){var s=stat(o),g=state.guru.filter(function(x){return x.id===o.gid})[0],opts='<option value="">— Pilih pegawai di Rekap —</option>'+state.guru.map(function(x){return '<option value="'+x.id+'"'+(g&&g.id===x.id?' selected':'')+'>'+E(x.nama)+'</option>'}).join('')+'<option value="new">＋ Tambahkan sebagai pegawai baru</option>';
  return '<div class="pr-file"><h4><i class="fa-solid fa-file-pdf"></i> '+E(o.file)+'</h4><b>'+E(o.nama||'(nama tidak terbaca)')+'</b> · NIP '+E(o.nip||'-')+'<br>'+s.n+' tanggal terbaca · '+s.hadir+' hari lengkap · '+s.lib+' hari tanpa presensi (libur/LL) · '+s.inc.length+' tidak lengkap'+
- (s.inc.length?'<div class="pr-warn">⚠ Jam tidak lengkap pada: '+E(s.inc.map(function(r){return fmt(r.iso)+' ('+(r.d?'hanya datang':'hanya pulang')+')'}).join(', '))+'. Hanya jam yang tersedia yang diisi; sisanya dikosongkan.</div>':'')+
+ (o.rows.filter(function(r){return r.cek}).length?'<div class="pr-warn">⚠ Perlu dicek terhadap PDF ('+o.rows.filter(function(r){return r.cek}).length+' tanggal): '+E(o.rows.filter(function(r){return r.cek}).map(function(r){return fmt(r.iso)}).join(', '))+'. Kolom “Semua jam terbaca di PDF” menampilkan seluruh jam yang ditemukan pada baris tanggal itu.</div>':'')+(s.inc.length?'<div class="pr-warn">⚠ Jam tidak lengkap pada: '+E(s.inc.map(function(r){return fmt(r.iso)+' ('+(r.d?'hanya datang':'hanya pulang')+')'}).join(', '))+'. Hanya jam yang tersedia yang diisi; sisanya dikosongkan.</div>':'')+
  '<div class="pr-meta"><div><div class="pdf-lb">Pegawai pada Rekap Absensi</div><select class="pa-in" data-pr="'+idx+'">'+opts+'</select></div><div style="display:flex;align-items:flex-end"><button type="button" class="pa-b" data-prgo="'+idx+'"><i class="fa-solid fa-wand-magic-sparkles"></i> Terapkan ke Rekap</button></div></div>'+
  (g&&o.done?'<div class="pr-ok">✓ Sudah terisi otomatis ke Rekap atas nama '+E(g.nama)+' ('+o.done+' sel jam pada minggu yang tampil).</div>':'')+
- '<div class="pr-scroll"><table><thead><tr><th>Minggu</th><th>Hari</th><th>Tanggal</th><th>Datang</th><th>Pulang</th><th>Kode</th></tr></thead><tbody>'+o.rows.map(function(r){var d=new Date(r.iso+'T00:00:00'),c=(!r.d&&!r.p)?'lib':(r.d&&r.p?'':'inc');return '<tr class="'+c+'"><td>'+weekOf(d)+'</td><td>'+HARI[d.getDay()]+'</td><td>'+fmt(r.iso)+'</td><td>'+(r.d||'—')+'</td><td>'+(r.p||'—')+'</td><td>'+E(r.kode)+'</td></tr>'}).join('')+'</tbody></table></div></div>'}
+ '<div class="pr-scroll"><table><thead><tr><th>Minggu</th><th>Hari</th><th>Tanggal</th><th>Datang</th><th>Pulang</th><th>Kode</th><th>Semua jam terbaca di PDF</th></tr></thead><tbody>'+o.rows.map(function(r){var d=new Date(r.iso+'T00:00:00'),c=(!r.d&&!r.p)?'lib':(r.d&&r.p?'':'inc');return '<tr class="'+c+'"><td>'+weekOf(d)+'</td><td>'+HARI[d.getDay()]+'</td><td>'+fmt(r.iso)+'</td><td>'+(r.d||'—')+'</td><td>'+(r.p||'—')+'</td><td>'+E(r.kode)+'</td><td style="text-align:left;font-size:11.5px">'+E((r.all||[]).join(', ')||'—')+(r.cek?'<br><span style="color:#b45309">⚠ '+E(r.cek)+'</span>':'')+'</td></tr>'}).join('')+'</tbody></table></div></div>'}
 var SEL=0;
 function paint(){renderSaved();var c=$('#prPickCard');c.style.display=RES.length?'block':'none';if(SEL>=RES.length)SEL=RES.length-1;if(SEL<0)SEL=0;
  $('#prPick').innerHTML=RES.map(function(o,i){var g=state.guru.filter(function(x){return x.id===o.gid})[0];if(!g){var m=match(o);if(m){o.gid=m.id;g=m}}return '<option value="'+i+'"'+(i===SEL?' selected':'')+'>'+(g?'✓ ':'⚠ ')+E(o.nama||o.file)+' — NIP '+E(o.nip||'-')+(g?'':' (pilih pegawai)')+'</option>'}).join('');
@@ -2501,21 +2574,23 @@ function paint(){renderSaved();var c=$('#prPickCard');c.style.display=RES.length
  $('#prList').innerHTML=RES.length?card(RES[SEL],SEL):''}
 async function load(files){files=[].slice.call(files||[]).filter(function(f){return /\.pdf$/i.test(f.name)||f.type==='application/pdf'});if(!files.length){say('Pilih file PDF log presensi.',1);return}
  if(!window.PDFSIG){say('Modul PDF belum siap. Muat ulang halaman.',1);return}
- var ok=0,msg=[],bad=0;
- say('Membaca '+files.length+' file PDF…');
+ REP=[];var ok=0,un=0,bad=0;
  for(var i=0;i<files.length;i++){
-  try{var o=await parsePdf(files[i]);if(!o.rows.length){bad++;msg.push(files[i].name+': tidak ada baris presensi terbaca');continue}
-   var g=match(o),ex=-1;RES.forEach(function(x,j){if((o.nip&&x.nip===o.nip)||(!o.nip&&x.file===o.file))ex=j});if(ex>=0)RES[ex]=o;else RES.push(o);
-   if(g){o.done=commit(o,g);ok++;msg.push(o.nama+' → '+g.nama+' ('+o.rows.length+' tanggal)')}else{bad++;msg.push((o.nama||files[i].name)+': nama belum cocok dengan daftar pegawai — pilih pegawai lalu klik Terapkan')}
-  }catch(e){console.error(e);bad++;msg.push(files[i].name+': gagal dibaca ('+(e&&e.message||e)+')')}}
+  say('Membaca file '+(i+1)+' dari '+files.length+': '+files[i].name+' …');
+  try{var o=await parsePdf(files[i]);o.file=files[i].name;
+   if(!o.rows.length){bad++;REP.push({file:files[i].name,st:'empty',o:o,note:'Tidak ada baris presensi yang terbaca (format PDF tidak dikenali atau halaman kosong).'});continue}
+   var g=match(o),ex=-1;RES.forEach(function(x,j){if(sameLog(x,o))ex=j});if(ex>=0)RES[ex]=o;else RES.push(o);
+   if(g){o.done=commit(o,g);ok++;REP.push({file:files[i].name,st:'ok',o:o})}else{un++;REP.push({file:files[i].name,st:'un',o:o})}
+  }catch(e){console.error(e);bad++;REP.push({file:files[i].name,st:'err',note:'Gagal dibaca: '+(e&&e.message||e)})}}
  try{SEL=RES.map(function(o){return o.gid}).indexOf(undefined);if(SEL<0)SEL=RES.length-1;paint()}catch(e){console.error(e)}
- say(msg.join(' · ')+(ok?'. Rekap Absensi sudah terisi otomatis pada periode & minggu yang sesuai.':''),!ok)}
+ repRender();
+ say(files.length+' file diproses: '+ok+' terisi otomatis'+(un?', '+un+' perlu dipetakan (lihat daftar hasil di bawah)':'')+(bad?', '+bad+' gagal dibaca':'')+'.'+(ok?' Rekap Absensi terisi pada periode & minggu yang sesuai.':''),!ok&&!un)}
 
 window.PRES={apply:applyPeriode};
 function init(){var menu=$('.sp-menu'),main=$('.main');if(!menu||!main||$('#presView'))return;
  var v=document.createElement('section');v.id='presView';v.innerHTML='<div class="pa-head"><div><h2>Impor Jam Presensi (PDF)</h2><p>Impor “Log Record Data Presensi” — waktu datang &amp; pulang otomatis terisi ke Rekapitulasi Absensi Manual Guru sesuai tanggal dan minggunya.</p></div></div>'+
  '<div class="pa-card"><h3><i class="fa-solid fa-file-import"></i> Impor file log presensi</h3><div class="pdf-drop" id="prDrop" tabindex="0" role="button"><i class="fa-solid fa-cloud-arrow-up"></i><b>Klik atau seret file PDF log presensi ke sini</b><span>Boleh beberapa file sekaligus (satu file per pegawai). Nama pegawai dicocokkan otomatis dengan daftar pegawai.</span></div><input type="file" id="prIn" accept="application/pdf,.pdf" multiple style="display:none"><div id="prMsg" class="pdf-msg"></div>'+
- '<div class="pa-sub" style="margin-top:8px">Pembagian minggu: <b>Minggu 1</b> = minggu Senin–Sabtu yang memuat hari kerja pertama bulan itu; minggu berikutnya tiap 7 hari. Tanggal di luar bulan terpilih tidak dimasukkan. Jam diambil sampai menit (06:16:03 → 06:16).</div><div class="pa-actions" style="margin-top:10px"><button type="button" class="pa-b alt" id="prOpen"><i class="fa-solid fa-table-list"></i> Buka Rekap Absensi</button><button type="button" class="pa-b alt" id="prReset"><i class="fa-solid fa-broom"></i> Bersihkan hasil impor</button></div></div><div class="pa-card" id="prSavedCard"><h3><i class="fa-solid fa-clipboard-check"></i> Log presensi yang tersimpan di Rekap</h3><div id="prSaved" class="pa-sub"></div></div><div class="pa-card" id="prPickCard" style="display:none"><h3><i class="fa-solid fa-users"></i> Pegawai yang log presensinya sudah diunggah</h3><div class="pdf-lb">Pilih nama untuk melihat/mengubah pencocokan <span id="prCount" style="font-weight:500"></span></div><select class="pa-in" id="prPick" style="width:100%"></select><div id="prList" style="margin-top:12px"></div></div>';main.appendChild(v);
+ '<div class="pa-sub" style="margin-top:8px">Pembagian minggu: <b>Minggu 1</b> = minggu Senin–Sabtu yang memuat hari kerja pertama bulan itu; minggu berikutnya tiap 7 hari. Tanggal di luar bulan terpilih tidak dimasukkan. Jam diambil sampai menit (06:16:03 → 06:16).</div><div class="pa-actions" style="margin-top:10px"><button type="button" class="pa-b alt" id="prOpen"><i class="fa-solid fa-table-list"></i> Buka Rekap Absensi</button><button type="button" class="pa-b alt" id="prReset"><i class="fa-solid fa-broom"></i> Bersihkan hasil impor</button></div></div><div class="pa-card" id="prRepCard" style="display:none"></div><div class="pa-card" id="prSavedCard"><h3><i class="fa-solid fa-clipboard-check"></i> Log presensi yang tersimpan di Rekap</h3><div id="prSaved" class="pa-sub"></div></div><div class="pa-card" id="prPickCard" style="display:none"><h3><i class="fa-solid fa-users"></i> Pegawai yang log presensinya sudah diunggah</h3><div class="pdf-lb">Pilih nama untuk melihat/mengubah pencocokan <span id="prCount" style="font-weight:500"></span></div><select class="pa-in" id="prPick" style="width:100%"></select><div id="prList" style="margin-top:12px"></div></div>';main.appendChild(v);
  var pb=document.createElement('button');pb.type='button';pb.className='sp-menu-btn';pb.setAttribute('data-pres','1');pb.innerHTML='<i class="fa-solid fa-file-import"></i><span>Impor Jam Presensi (PDF)</span>';var ab=$('.sp-menu-btn[data-view="absensi"]',menu);if(ab)menu.insertBefore(pb,ab);else{var gd=$('[data-guide]',menu);if(gd)menu.insertBefore(pb,gd);else menu.appendChild(pb)}
  pb.addEventListener('click',function(){document.body.classList.remove('view-sptjm','view-pa','view-pdfsig','view-guide');document.body.classList.add('view-pres');$$('.sp-menu-btn').forEach(function(b){b.classList.toggle('active',b===pb)});window.scrollTo(0,0)});
  function act(id,ic,t){var b=document.createElement('button');b.type='button';b.className='sp-menu-btn sp-act';b.setAttribute('data-act',id);b.innerHTML='<i class="fa-solid '+ic+'"></i><span>'+t+'</span>';return b}
@@ -2534,7 +2609,7 @@ function init(){var menu=$('.sp-menu'),main=$('.main');if(!menu||!main||$('#pres
  /* ganti periode/hari aktif → isi ulang otomatis dari data presensi; ubah manual tersimpan per tanggal */
  ['bulan','tahun','minggu'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('change',applyPeriode)});var dys=document.getElementById('days');if(dys)dys.addEventListener('change',applyPeriode);
  var st0=window.setTime;window.setTime=function(k,f,val){st0.apply(this,arguments);try{ensure();var m=/^(\d+)_(.+)$/.exec(k);if(!m)return;var pr=state.presensi[m[1]],dt=cur()[m[2]];if(pr&&dt&&m[2]!=='Sabtu'){var e=pr[dt]=pr[dt]||{};e[f==='datang'?'d':'p']=val;save()}}catch(x){}};
- ensure();purgeSalah();renderSaved();$('#prReset').addEventListener('click',function(){if(!confirm('Hapus SEMUA hasil impor Log Presensi (daftar log, jam hasil impor, dan jam di tabel Rekap)? Daftar pegawai, pengaturan, dan menu lain tidak berubah. Setelah itu impor ulang file log yang benar.'))return;state.presLog=[];state.presensi={};state.attendance={};RES.length=0;save();renderTable();paint();say('Hasil impor dibersihkan. Silakan impor ulang file Log Presensi.')});if(state.guru&&Object.keys(state.presensi).length)applyPeriode()}
+ ensure();purgeSalah();renderSaved();$('#prReset').addEventListener('click',function(){if(!confirm('Hapus SEMUA hasil impor Log Presensi (daftar log, jam hasil impor, dan jam di tabel Rekap)? Daftar pegawai, pengaturan, dan menu lain tidak berubah. Setelah itu impor ulang file log yang benar.'))return;state.presLog=[];state.presensi={};state.attendance={};RES.length=0;REP=[];repRender();save();renderTable();paint();say('Hasil impor dibersihkan. Silakan impor ulang file Log Presensi.')});if(state.guru&&Object.keys(state.presensi).length)applyPeriode()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
@@ -3645,5 +3720,10 @@ function init(){var menu=$('.sp-menu'),main=$('.main');if(!menu||!main||$('#ejVi
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
+<style id="presrep-style">
+.pr-st{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:800;white-space:nowrap}
+.pr-st.ok{background:#e1f6e8;color:#0b6b3a}.pr-st.wr{background:#fff1cc;color:#7a5600}.pr-st.bd{background:#fbe6e8;color:#8f2a31}
+.pr-rep td small{color:#6b7a8c}.pr-rep td{vertical-align:middle}
+</style>
 </body>
 </html>
