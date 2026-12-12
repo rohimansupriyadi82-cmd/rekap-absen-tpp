@@ -1074,6 +1074,18 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
 .sp-ol{margin-top:18px}
 .sp-sg{text-align:center;line-height:1.32}
 
+/* ===== SPTJM Desember: pilihan jenis + pratinjau (kertas 8,5 x 13 in) ===== */
+#sptjmView:not(.sp-jenis-des) .sp-des-only{display:none!important}
+#sptjmView.sp-jenis-des .sp-bul-only{display:none!important}
+.sp-paper.sp-des{width:816px;height:1248px;padding:75.6px 78.9px 0 96px;font-size:16px}
+.sp-des .db{font-family:'Bookman Old Style','Bookman','URW Bookman','TeX Gyre Bonum','ITC Bookman',Georgia,'Times New Roman',serif;font-size:16px;line-height:28px;color:#000}
+.sp-des .d-rule{height:0;border-top:6px solid #000;margin:2px -18px 0 -41px}
+.sp-des .d-id{display:grid;grid-template-columns:126px 18px 1fr;margin-left:48px;line-height:28px}
+.sp-des .d-j{text-align:justify}
+.sp-des .d-c{text-align:center}
+.sp-des .d-tbl{margin-left:336px;width:319px;min-height:115px;padding:0 7px;box-sizing:border-box}
+.sp-des .d-tbl>div{text-align:center;line-height:28px}
+
 @media(max-width:1180px){.sp-grid{grid-template-columns:1fr}.sp-side{position:static}}
 @media(max-width:560px){.sp-2,.sp-3{grid-template-columns:1fr}.sp-seg{grid-template-columns:1fr}.sp-card{padding:16px}}
 /* ===== Generator Surat Otomatis (tab di dalam menu Cetak SPTJM dan Surat Lainnya) ===== */
@@ -1151,7 +1163,8 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
         tempat: 'Babelan'
       },
       kepsek: { jabatan: 'Kepala Sekolah', status: 'plt' },
-      isian: { ruang: 7, rombel: 11, guru: 9, guruAuto: false, tanggal: '2026-11-02', materai: true, materaiText: 'Materai. 10.000' }
+      isian: { ruang: 7, rombel: 11, guru: 9, guruAuto: false, tanggal: '2026-11-02', materai: true, materaiText: 'Materai. 10.000',
+               jenis: 'bulanan', desTahun: 2026, desLingkungan: '', desTanggal: '', desRapat: true }
     };
   }
 
@@ -1258,7 +1271,8 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
   }
 
   /* Kop surat (dipakai SPTJM & Generator Surat) */
-  function kopBlocks(docx, d, T) {
+  function kopBlocks(docx, d, T, opts) {
+    opts = opts || {};
     var M = d.master, FONT = 'Times New Roman', A = docx.AlignmentType;
     function r(text, o) { return new docx.TextRun(Object.assign({ text: text, font: FONT, size: 24, color: '000000' }, o || {})); }
     function p(children, o) { return new docx.Paragraph(Object.assign({ children: children || [], spacing: { before: 0, after: 0, line: 276, lineRule: docx.LineRuleType.AUTO } }, o || {})); }
@@ -1266,7 +1280,7 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
     /* ---- KOP ---- */
     var useImg = M.kopMode === 'image' && M.kopImg;
     if (useImg) {
-      var wpx = 680, hpx = Math.round(680 * (M.kopH / M.kopW));
+      var wpx = opts.imgW || 680, hpx = Math.round(wpx * (M.kopH / M.kopW));
       kids.push(p([new docx.ImageRun({ data: dataUrlToU8(M.kopImg), transformation: { width: wpx, height: hpx }, type: 'png' })], { alignment: A.CENTER, spacing: { before: 0, after: 120, line: 240, lineRule: docx.LineRuleType.AUTO } }));
     } else {
       var none = { style: docx.BorderStyle.NONE, size: 0, color: 'FFFFFF' };
@@ -1296,7 +1310,7 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
         borders: { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none },
         rows: [new docx.TableRow({ children: [cell(1350, [logoPara]), cell(TXW, textKids)] })]
       }));
-      kids.push(new docx.Paragraph({
+      if (!opts.noRule) kids.push(new docx.Paragraph({
         spacing: { before: 0, after: 0, line: 120, lineRule: docx.LineRuleType.EXACT },
         border: { bottom: { style: docx.BorderStyle.THICK_THIN_SMALL_GAP, size: 18, color: '000000', space: 1 } },
         children: [new docx.TextRun({ text: '', size: 4 })]
@@ -2045,7 +2059,152 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
     });
   }
 
+  /* ============================================================
+     SPTJM DESEMBER — "Surat Pernyataan" (TPP Desember)
+     Format mengikuti berkas SURAT_PERNYATAAN_TPP_2026.doc:
+     Bookman Old Style 12 pt, spasi 1,5, kertas 8,5 x 13 in (Folio/F4),
+     margin kiri 1440 / kanan 1183 / atas 1134 / bawah 1831 twip,
+     tabel tanda tangan di kanan, footer putih keterangan BSrE.
+     Sumber data sama dengan SPTJM Perbulan (kop, kepala sekolah, unit kerja, tempat).
+     ============================================================ */
+  var DES = {
+    judul: 'SURAT PERNYATAAN',
+    pembuka: 'Yang bertanda tangan di bawah ini :',
+    ttd: 'Yang Membuat Pernyataan',
+    materai: 'Materai Rp.10.000',
+    penutup: 'Demikian Surat Pernyataan ini kami buat dengan sebenar-benarnya dan untuk digunakan sebagaimana mestinya.',
+    footer: 'Dokumen ini telah ditandatangani secara elektronik menggunakan sertifikat elektronik yang diterbitkan oleh Balai Sertifikat Elektronik (BSrE) Badan Siber dan Sandi Negara',
+    titik: '.............................................'
+  };
+  function desIsi(lingk, th) {
+    return 'Dengan ini menyatakan dengan sebenar-benarnya bahwa Aparatur Sipil Negara di Lingkungan ' + lingk +
+      ' hadir dan melaporkan produktivitas kerjanya sampai dengan tanggal 31 Desember ' + th +
+      '. Apabila sampai dengan tanggal dimaksud terdapat pegawai yang tidak hadir Tanpa Keterangan yang sah atau melanggar ketentuan jam kerja sesuai perundang-undangan yang berlaku (TK) dan tidak memenuhi kewajiban pelaporan kinerja harian dan bulanannya, maka kelebihan pembayaran Tambahan Penghasilan Pegawai (TPP) bulan Desember ' + th +
+      ' akan diperhitungkan pada Tambahan Penghasilan Pegawai (TPP) bulan Januari ' + (th + 1) +
+      ', sesuai dengan jumlah kehadiran dan pelaporan kinerja harian serta bulanan pegawai yang bersangkutan';
+  }
+  /* Semua teks SPTJM Desember dihitung di satu tempat (dipakai pratinjau & Word) */
+  function desModel(d, kep, ctx) {
+    var T = compute(d, kep, ctx), I = d.isian, M = d.master;
+    var th = parseInt(I.desTahun, 10); if (!(th > 1999 && th < 2200)) th = 2026;
+    var lingk = String(I.desLingkungan || '').trim() || T.unit;
+    var pangkat = String((kep && kep.pangkat) || '').trim();
+    var tgl;
+    if (isoParts(I.desTanggal)) tgl = (M.tempat ? M.tempat + ', ' : '') + fmtTanggal(I.desTanggal);
+    else tgl = (M.tempat ? M.tempat + ',' : '') + '      Desember ' + th;
+    return {
+      T: T, th: th,
+      nama: T.nama || DES.titik, nip: T.nip || DES.titik, pangkat: pangkat || DES.titik,
+      namaAda: !!T.nama, pangkatAda: !!pangkat,
+      jabatan: T.jabatan || DES.titik, unit: T.unit || DES.titik,
+      isi: desIsi(lingk, th), tgl: tgl, materai: !!I.materai
+    };
+  }
+
+  function buildDesember(docx, d, kep, ctx) {
+    var m = desModel(d, kep, ctx), M = d.master;
+    var BK = 'Bookman Old Style', AR = 'Arial';
+    var A = docx.AlignmentType, TS = docx.TabStopType, LR = docx.LineRuleType;
+    function sp(line, before, after) { return { before: before || 0, after: after || 0, line: line, lineRule: LR.AUTO }; }
+    function r(text, o) { return new docx.TextRun(Object.assign({ text: text, font: BK, size: 24, color: '000000' }, o || {})); }
+    function tab(o) { return new docx.TextRun(Object.assign({ children: [new docx.Tab()], font: BK, size: 24 }, o || {})); }
+    /* p(): paragraf; "mark" = ukuran/jenis huruf tanda paragraf (menentukan tinggi baris kosong, seperti di Word) */
+    function p(children, o, mark) {
+      return new docx.Paragraph(Object.assign({ children: children || [], run: Object.assign({ font: BK, size: 24 }, mark || {}) }, o || {}));
+    }
+    function tiny(line, after, extra) {
+      return p([r(' ', { size: 10 })], Object.assign({ spacing: sp(line, 0, after || 0) }, extra || {}), { size: 10 });
+    }
+    var tight = d.isian.desRapat !== false;   /* rapatkan agar muat 1 halaman (kop sekolah lebih tinggi dari "KOP SEKOLAH" pada contoh) */
+    var BL = tight ? 240 : 360;               /* tinggi baris kosong */
+    var AF = tight ? 120 : 200;               /* jarak bawah paragraf di blok tanda tangan */
+    var kids = [];
+
+    /* ---- Kop (dari Data Master) + garis tebal di bawahnya ---- */
+    var useImg = M.kopMode === 'image' && M.kopImg;
+    kids = kids.concat(kopBlocks(docx, d, m.T, { noRule: true, imgW: 700 }));
+    if (!useImg) {
+      kids.push(new docx.Paragraph({
+        spacing: { before: 0, after: 0, line: 100, lineRule: LR.EXACT },
+        indent: { left: -619, right: -276 },
+        border: { bottom: { style: docx.BorderStyle.SINGLE, size: 36, color: '000000', space: 1 } },
+        children: [new docx.TextRun({ text: '', size: 4 })]
+      }));
+    }
+    if (!tight) kids.push(p([r(' ', { font: AR })], { spacing: sp(240, 0, 0) }, { font: AR, bold: true }));
+
+    /* ---- Judul ---- */
+    kids.push(p([r(DES.judul, { bold: true, underline: { type: docx.UnderlineType.SINGLE } })], { alignment: A.CENTER, spacing: sp(360, tight ? 280 : 0, 0) }, { bold: true }));
+    kids.push(p([r(' ')], { alignment: A.CENTER, spacing: sp(BL) }));
+    kids.push(p([r(DES.pembuka)], { spacing: sp(360) }));
+    kids.push(p([r(' ')], { spacing: sp(BL) }));
+
+    /* ---- Identitas (label huruf besar, titik dua pada 2610 twip, isi pada 2880 twip) ---- */
+    function idRow(label, value, unit) {
+      var kidsRow = unit
+        ? [r(label), tab(), r(': '), tab(), tab(), r(value)]
+        : [r(label), tab(), r(':'), tab(), r(value)];
+      return p(kidsRow, {
+        spacing: sp(360),
+        tabStops: [{ type: TS.CLEAR, position: 720 }, { type: TS.LEFT, position: 2610 }],
+        indent: unit ? { left: 2790, hanging: 2070 } : { left: 2880, hanging: 2160 }
+      });
+    }
+    kids.push(idRow('NAMA', m.nama));
+    kids.push(idRow('NIP', m.nip));
+    kids.push(idRow('PANGKAT/GOL', m.pangkat));
+    kids.push(idRow('JABATAN', m.jabatan));
+    kids.push(idRow('UNIT KERJA', m.unit, true));
+    kids.push(p([r('                     ')], { spacing: sp(BL), indent: { firstLine: 720 } }));
+
+    /* ---- Isi pernyataan ---- */
+    kids.push(p([r(m.isi)], { alignment: A.JUSTIFIED, spacing: sp(360) }));
+    kids.push(tiny(240, 0, { alignment: A.JUSTIFIED }));
+    kids.push(p([r(DES.penutup)], { alignment: A.JUSTIFIED, spacing: sp(360) }));
+    kids.push(tiny(360, 0, { alignment: A.JUSTIFIED }));
+
+    /* ---- Titimangsa ---- */
+    kids.push(p([r('       '), r(m.tgl)], { spacing: sp(360), indent: { left: 5040 } }));
+    kids.push(tiny(360, AF, { indent: { left: 5324 } }));
+
+    /* ---- Tabel tanda tangan (4788 twip, rata ke kanan, tinggi minimal 1729 twip) ---- */
+    var none = { style: docx.BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+    var nb = { top: none, bottom: none, left: none, right: none };
+    var cellKids = [
+      p([r(DES.ttd)], { alignment: A.CENTER, spacing: sp(360, 0, AF), indent: { left: 0, hanging: 180 } }),
+      p([r(' ', { italics: true, size: 14 })], { alignment: A.CENTER, spacing: sp(360, 0, AF) }, { italics: true, size: 14 }),
+      p([r(m.materai ? DES.materai : ' ', { italics: true, size: 20 })], { alignment: A.CENTER, spacing: sp(360, 0, AF) }, { italics: true, size: 20 }),
+      p([r(m.nama, { underline: { type: docx.UnderlineType.SINGLE } })], { alignment: A.CENTER, spacing: sp(360), indent: { left: 0, hanging: 180, right: -465 } }, { bold: true }),
+      p([r('NIP. ' + m.nip)], { alignment: A.CENTER, spacing: sp(360) })
+    ];
+    kids.push(new docx.Table({
+      width: { size: 4788, type: docx.WidthType.DXA },
+      columnWidths: [4788],
+      indent: { size: 5040, type: docx.WidthType.DXA },
+      layout: docx.TableLayoutType.FIXED,
+      margins: { top: 0, bottom: 0, left: 108, right: 108, marginUnitType: docx.WidthType.DXA },
+      borders: { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none },
+      rows: [new docx.TableRow({
+        height: { value: 1729, rule: docx.HeightRule.ATLEAST },
+        children: [new docx.TableCell({ width: { size: 4788, type: docx.WidthType.DXA }, borders: nb, children: cellKids })]
+      })]
+    }));
+    /* paragraf penutup wajib setelah tabel — dibuat setipis mungkin agar tidak memunculkan halaman kosong */
+    kids.push(new docx.Paragraph({ spacing: { before: 0, after: 0, line: 20, lineRule: LR.EXACT }, children: [new docx.TextRun({ text: '', size: 2 })], run: { size: 2 } }));
+
+    return new docx.Document({
+      creator: 'Absensi GTK', title: 'SPTJM Desember ' + m.unit,
+      styles: { default: { document: { run: { font: 'Calibri', size: 22 }, paragraph: { spacing: { before: 0, after: 200, line: 276, lineRule: LR.AUTO } } } } },
+      sections: [{
+        properties: { page: { size: { width: 12240, height: 18720 }, margin: { top: 1134, right: 1183, bottom: 1831, left: 1440, header: 0, footer: 720, gutter: 0 } } },
+        footers: { default: new docx.Footer({ children: [new docx.Paragraph({ alignment: A.CENTER, spacing: { before: 0, after: 0, line: 240, lineRule: LR.AUTO }, children: [new docx.TextRun({ text: DES.footer, font: AR, size: 20, color: 'FFFFFF' })] })] }) },
+        children: kids
+      }]
+    });
+  }
+
   var core = { defaults: defaults, compute: compute, buildDoc: buildDoc, deriveUnit: deriveUnit, fmtTanggal: fmtTanggal, TEXT: TEXT,
+               DES: DES, desModel: desModel, buildDesember: buildDesember,
                suratDefaults: suratDefaults, suratModel: suratModel, buildSurat: buildSurat, rentang: rentang,
                pengDefaults: pengDefaults, pengModel: pengModel, buildPengantar: buildPengantar,
                sppdDefaults: sppdDefaults, sppdModel: sppdModel, buildSppd: buildSppd };
@@ -2085,6 +2244,15 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
   function guruCount() { try { return state.guru.length; } catch (e) { return null; } }
   function ctx() { return { guruCount: guruCount() }; }
   function pushKep(field, val) {
+    if (field === 'pangkat') { /* pangkat/golongan kepala sekolah: sama dengan kolom di menu Data Kepsek & GTK */
+      try {
+        var kk = state.kepsek; kk.pangkat = val;
+        var gg = (state.guru || []).filter(function (x) { return String(x.id) === String(kk.guruId); })[0];
+        if (gg) gg.pangkat = val;
+        if (typeof save === 'function') save();
+      } catch (e) {}
+      return;
+    }
     var el = document.getElementById(field === 'nama' ? 'kepsekNama' : 'kepsekNip');
     if (!el) return;
     el.value = val;
@@ -2857,6 +3025,13 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
 TABS_HTML +
 '<div class="sp-grid" id="spGridSptjm">' +
 ' <div class="sp-forms">' +
+'  <section class="sp-card"><h3><i class="fa-solid fa-list-check"></i> Jenis SPTJM <small>pilih surat yang akan dicetak</small></h3>' +
+'   <div class="sp-seg" role="group" aria-label="Jenis SPTJM">' +
+'     <label><input type="radio" name="spJenis" value="bulanan" data-bind="isian.jenis"><span><i class="fa-regular fa-calendar"></i> SPTJM Perbulan</span></label>' +
+'     <label><input type="radio" name="spJenis" value="desember" data-bind="isian.jenis"><span><i class="fa-solid fa-calendar-check"></i> SPTJM Desember (khusus Desember)</span></label>' +
+'   </div>' +
+'   <small class="sp-hint" id="spJenisHint"></small>' +
+'  </section>' +
 '  <section class="sp-card"><h3><i class="fa-solid fa-school"></i> Data Master Sekolah <small>untuk kop surat</small></h3>' +
 '   <div class="sp-seg" role="group" aria-label="Jenis kop">' +
 '     <label><input type="radio" name="spKop" value="auto" data-bind="master.kopMode"><span><i class="fa-solid fa-wand-magic-sparkles"></i> Kop otomatis dari data master</span></label>' +
@@ -2892,11 +3067,12 @@ TABS_HTML +
 '  <section class="sp-card"><h3><i class="fa-solid fa-user-tie"></i> Data Kepala Sekolah <small>terhubung dengan menu Absensi</small></h3>' +
 '   <div class="sp-f"><label>Nama &amp; gelar</label><input data-kep="nama"></div>' +
 '   <div class="sp-f"><label>NIP</label><input data-kep="nip" inputmode="numeric"></div>' +
+'   <div class="sp-f sp-des-only"><label>Pangkat / Golongan <em>(untuk SPTJM Desember)</em></label><input data-kep="pangkat" list="gtkPangkat" placeholder="mis. Pembina, IV/a"></div>' +
 '   <div class="sp-2"><div class="sp-f"><label>Jabatan</label><input data-bind="kepsek.jabatan"></div>' +
 '   <div class="sp-f"><label>Status penandatangan</label><select data-bind="kepsek.status"><option value="plt">Plt. (Pelaksana tugas)</option><option value="definitif">Definitif</option></select></div></div>' +
 '   <small class="sp-hint">Nama &amp; NIP sama dengan kolom &ldquo;Pengesahan kepala sekolah&rdquo; di menu Absensi &mdash; diubah di salah satu, keduanya ikut berubah.</small>' +
 '  </section>' +
-'  <section class="sp-card"><h3><i class="fa-solid fa-pen-to-square"></i> Isian SPTJM</h3>' +
+'  <section class="sp-card sp-bul-only"><h3><i class="fa-solid fa-pen-to-square"></i> Isian SPTJM</h3>' +
 '   <div class="sp-3"><div class="sp-f"><label>Jumlah Ruang Kelas</label><input type="number" min="0" data-bind="isian.ruang"></div>' +
 '   <div class="sp-f"><label>Jumlah Rombongan Belajar</label><input type="number" min="0" data-bind="isian.rombel"></div>' +
 '   <div class="sp-f"><label>Jumlah Guru</label><input type="number" min="0" data-bind="isian.guru" id="spGuru"></div></div>' +
@@ -2907,8 +3083,18 @@ TABS_HTML +
 '   <label class="sp-chk"><input type="checkbox" data-bind="isian.materai"> Sertakan keterangan materai</label>' +
 '   <div class="sp-f"><label>Teks materai</label><input data-bind="isian.materaiText"></div>' +
 '  </section>' +
+'  <section class="sp-card sp-des-only"><h3><i class="fa-solid fa-calendar-check"></i> Isian SPTJM Desember</h3>' +
+'   <div class="sp-2"><div class="sp-f"><label>Tahun</label><input type="number" min="2000" data-bind="isian.desTahun"></div>' +
+'   <div class="sp-f"><label>Di Lingkungan <em>(kosong = otomatis dari unit kerja)</em></label><input data-bind="isian.desLingkungan" id="spDesLing"></div></div>' +
+'   <div class="sp-f"><label>Titimangsa <em>(kosongkan bila tanggal diisi tangan)</em></label><div class="sp-daterow"><input type="date" data-bind="isian.desTanggal"><button type="button" class="btn btn-light sp-mini" id="spDesClear"><i class="fa-solid fa-eraser"></i> Kosongkan</button></div>' +
+'   <small class="sp-hint" id="spDesTglOut"></small></div>' +
+'   <label class="sp-chk"><input type="checkbox" data-bind="isian.materai"> Sertakan keterangan materai (Materai Rp.10.000)</label>' +
+'   <label class="sp-chk"><input type="checkbox" data-bind="isian.desRapat"> Rapatkan agar muat 1 halaman</label>' +
+'   <small class="sp-hint">Baris kosong dan spasi tanda tangan sedikit dirapatkan karena kop sekolah lebih tinggi dari contoh. Matikan bila kop berupa gambar yang pendek dan Anda ingin jarak persis seperti contoh.</small>' +
+'   <small class="sp-hint">Kop, nama, NIP, pangkat/golongan, jabatan, unit kerja, dan tempat penandatanganan diambil dari data yang sama dengan SPTJM Perbulan &mdash; tidak perlu diisi ulang.</small>' +
+'  </section>' +
 ' </div>' +
-' <div class="sp-side"><section class="sp-card sp-prevcard"><h3><i class="fa-regular fa-eye"></i> Pratinjau <small>F4 &middot; 210 &times; 330 mm</small></h3>' +
+' <div class="sp-side"><section class="sp-card sp-prevcard"><h3><i class="fa-regular fa-eye"></i> Pratinjau <small id="spDim">F4 &middot; 210 &times; 330 mm</small></h3>' +
 '  <div class="sp-paperwrap" id="spWrap"><div class="sp-paper" id="spPaper"></div></div>' +
 '  <button class="btn btn-primary btn-full" id="spDownload2" type="button" style="margin-top:12px"><i class="fa-solid fa-file-word"></i> Unduh Word (.docx) F4</button>' +
 ' </section></div>' +
@@ -2938,22 +3124,49 @@ TABS_HTML +
       '<div style="font-weight:700">' + esc(T.nama || '-') + '</div><div>NIP ' + esc(T.nip || '-') + '</div></div>';
     return h;
   }
+
+  function previewDesHTML() {
+    var M = D.master, m = desModel(D, kep(), ctx());
+    var kop = kopHTML(m.T, M);
+    if (!(M.kopMode === 'image' && M.kopImg)) kop = kop.replace('<div class="sp-rule"></div>', '<div class="d-rule"></div>');
+    var blank = '<div class="d-j">&nbsp;</div>';
+    var row = function (a, b) { return '<div class="d-id"><span>' + a + '</span><span>:</span><span>' + esc(b) + '</span></div>'; };
+    var h = kop + '<div class="db">';
+    h += '<div style="height:20px"></div>';
+    h += '<div class="d-c" style="font-weight:700;text-decoration:underline">' + DES.judul + '</div>' + blank;
+    h += '<div>' + DES.pembuka + '</div>' + blank;
+    h += row('NAMA', m.nama) + row('NIP', m.nip) + row('PANGKAT/GOL', m.pangkat) + row('JABATAN', m.jabatan) + row('UNIT KERJA', m.unit);
+    h += blank + '<div class="d-j">' + esc(m.isi) + '</div><div style="height:7px"></div>';
+    h += '<div class="d-j">' + DES.penutup + '</div><div style="height:9px"></div>';
+    h += '<div style="margin-left:336px;white-space:pre">       ' + esc(m.tgl) + '</div><div style="height:22px"></div>';
+    h += '<div class="d-tbl"><div style="margin-bottom:13px;margin-left:-9px">' + DES.ttd + '</div>' +
+         '<div style="height:16px;margin-bottom:13px"></div>' +
+         '<div style="font-style:italic;font-size:13.3px;line-height:23px;margin-bottom:13px">' + (m.materai ? DES.materai : '&nbsp;') + '</div>' +
+         '<div style="margin-right:-31px;margin-left:-9px"><span style="text-decoration:underline">' + esc(m.nama) + '</span></div>' +
+         '<div>NIP. ' + esc(m.nip) + '</div></div>';
+    return h + '</div>';
+  }
   var raf = 0;
   function renderPreview() {
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(function () {
       var paper = $('#spPaper'); if (!paper) return;
-      paper.innerHTML = previewHTML();
+      var des = D.isian.jenis === 'desember';
+      paper.className = 'sp-paper' + (des ? ' sp-des' : '');
+      paper.innerHTML = des ? previewDesHTML() : previewHTML();
+      var dim = $('#spDim'); if (dim) dim.innerHTML = des ? 'F4 &middot; 8,5 &times; 13 in (215,9 &times; 330,2 mm)' : 'F4 &middot; 210 &times; 330 mm';
       fitPaper();
       var o = $('#spTglOut'); if (o) o.textContent = 'Tertulis di surat: ' + (compute(D, kep(), ctx()).tgl || '-');
+      var o2 = $('#spDesTglOut'); if (o2) o2.textContent = 'Tertulis di surat: ' + desModel(D, kep(), ctx()).tgl.replace(/ {2,}/g, ' ... ');
     });
   }
   function fitPaper() {
     var wrap = $('#spWrap'), paper = $('#spPaper'); if (!wrap || !paper) return;
     var w = wrap.clientWidth; if (!w) return;
-    var k = Math.min(1, w / 793.7);
+    var PW = paper.offsetWidth || 793.7, PH = paper.offsetHeight || 1247.4;
+    var k = Math.min(1, w / PW);
     paper.style.transform = 'scale(' + k + ')';
-    wrap.style.height = (1247.4 * k) + 'px';
+    wrap.style.height = (PH * k) + 'px';
   }
 
   /* --- Sinkron nilai form <-> data --- */
@@ -2972,6 +3185,12 @@ TABS_HTML +
     var unit = $('#spUnit'); if (unit) { unit.disabled = D.master.unitAuto; if (D.master.unitAuto) unit.value = deriveUnit(D.master.sekolah); }
     var g = $('#spGuru'); if (g) { var n = guruCount(); g.disabled = D.isian.guruAuto; if (D.isian.guruAuto && n != null) g.value = n; }
     var gn = $('#spGuruN'); if (gn) gn.textContent = guruCount() == null ? 0 : guruCount();
+    var desJ = D.isian.jenis === 'desember';
+    $('#sptjmView').classList.toggle('sp-jenis-des', desJ);
+    var jh = $('#spJenisHint');
+    if (jh) jh.textContent = desJ
+      ? 'Surat Pernyataan kehadiran & pelaporan kinerja sampai 31 Desember (TPP Desember). Data diambil sama dengan SPTJM Perbulan.'
+      : 'SPTJM Pemenuhan Jam Kerja (6 hari belajar, Senin \u2013 Sabtu) untuk setiap bulan.';
     var auto = D.master.kopMode !== 'image';
     $('#spKopAuto').style.display = auto ? '' : 'none';
     $('#spKopImg').style.display = auto ? 'none' : '';
@@ -2993,7 +3212,7 @@ TABS_HTML +
     if (path === 'master.sekolah' && D.master.unitAuto) { D.master.unit = deriveUnit(v); var u = $('#spUnit'); if (u) u.value = D.master.unit; }
     if (path === 'isian.guruAuto' && v && guruCount() != null) D.isian.guru = guruCount();
     if (path === 'master.unit') { var cb = $('#sptjmView [data-bind="master.unitAuto"]'); if (cb) cb.checked = false; var u2 = $('#spUnit'); if (u2) u2.disabled = false; }
-    if (e.type === 'change' || path === 'master.kopMode' || path === 'master.unitAuto' || path === 'isian.guruAuto') syncFields();
+    if (e.type === 'change' || path === 'master.kopMode' || path === 'master.unitAuto' || path === 'isian.guruAuto' || path === 'isian.jenis') syncFields();
     saveStore(); renderPreview();
   }
 
@@ -3061,7 +3280,25 @@ TABS_HTML +
     return docxPromise;
   }
 
+  function downloadDes() {
+    var m = desModel(D, kep(), ctx());
+    if (!m.namaAda) { say('Nama kepala sekolah belum diisi.'); return; }
+    if (D.master.kopMode === 'image' && !D.master.kopImg) { say('Gambar kop belum diunggah. Unggah gambar atau pilih kop otomatis.'); return; }
+    say('Menyiapkan dokumen Word…');
+    loadDocx().then(function (docx) {
+      return docx.Packer.toBlob(buildDesember(docx, D, kep(), ctx()));
+    }).then(function (blob) {
+      var name = 'SPTJM_Desember_' + m.th + '_' + (m.T.unit.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'Sekolah') + '.docx';
+      saveBlobAs(blob, name);
+      say('SPTJM Desember (F4) berhasil diunduh: ' + name + (m.pangkatAda ? '' : ' — Pangkat/Golongan masih kosong, tercetak titik-titik untuk diisi tangan.'));
+    }).catch(function (err) {
+      console.error(err);
+      say('Gagal membuat Word: ' + ((err && err.message) || 'pustaka dokumen tidak termuat') + '. Muat ulang halaman lalu coba lagi.');
+    });
+  }
+
   function download() {
+    if (D.isian.jenis === 'desember') { downloadDes(); return; }
     var T = compute(D, kep(), ctx());
     if (!T.nama) { say('Nama kepala sekolah belum diisi.'); return; }
     if (!D.isian.tanggal) { say('Titimangsa belum dipilih.'); return; }
@@ -3118,6 +3355,7 @@ TABS_HTML +
       var n = new Date(), iso = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
       D.isian.tanggal = iso; saveStore(); syncFields(); renderPreview();
     });
+    $('#spDesClear').addEventListener('click', function () { D.isian.desTanggal = ''; saveStore(); syncFields(); renderPreview(); });
     $('#spDownload').addEventListener('click', download);
     $('#spDownload2').addEventListener('click', download);
     initGen(sec);
@@ -3789,7 +4027,7 @@ async function merge(){save(cur);var H=SL.harian,B=SL.bulanan;if(!H.bytes||!B.by
 var GUIDE='<div class="pa-head"><div><h2>Panduan Penggunaan Aplikasi</h2><p>Langkah demi langkah memakai semua menu pada aplikasi Absensi GTK • Kec. Babelan.</p></div><button type="button" class="pa-b" id="tourStart"><i class="fa-solid fa-route"></i> Mulai Panduan Interaktif</button></div>'+
 '<div class="pa-card"><h3><i class="fa-solid fa-compass"></i> 1. Mengenal menu</h3><ul><li><b>Absensi Manual GTK</b> — membuat &amp; mencetak lembar absensi bulanan/mingguan.</li><li><b>Cetak SPTJM</b> — membuat surat SPTJM dan mengunduhnya sebagai Word (F4).</li><li><b>Impor PDF &amp; TTD</b> — memasang tanda tangan, stempel, dan titimangsa pada PDF (4 tab: Satu File, Sikawan Harian, Sikawan Bulanan, Penggabungan).</li><li><b>Dashboard Administrasi</b> dan <b>Backup Center</b> — ringkasan administrasi serta pencadangan data.</li><li><b>Impor Excel</b> dan <b>Template</b> (berdampingan satu baris) — mengimpor daftar pegawai dari Excel (unduh templatenya dahulu) tanpa berpindah halaman.</li><li><b>Impor Jam Presensi (PDF)</b> — mengisi jam datang &amp; pulang di Rekap Absensi dari file log presensi (E-Absensi).</li><li><b>Panduan Penggunaan</b> — halaman ini.</li></ul></div>'+
 '<div class="pa-card"><h3><i class="fa-solid fa-table-list"></i> 2. Absensi Manual GTK</h3><ol><li>Pada panel kiri, pilih <b>Bulan</b>, <b>Tahun</b>, <b>Minggu ke</b>, dan centang <b>Hari aktif</b>.</li><li>Isi <b>Pengesahan kepala sekolah</b> (nama &amp; gelar, NIP).</li><li>Tambah pegawai lewat <b>Tambah pegawai</b> (nama, jam datang, jam pulang), atau menu <b>Impor Excel</b> di sidebar (unduh <b>Template</b> dahulu agar format sesuai).</li><li>Klik <b>Isi Jam Otomatis</b> untuk mengisi jam, atau <b>Kosongkan Jam</b> untuk menghapusnya. Gunakan kolom cari untuk menemukan pegawai.</li><li>Cetak lewat <b>Cetak / Simpan PDF F4</b> (tombol hijau di samping <b>Kosongkan Jam</b>, ukuran F4 landscape), atau <b>Ekspor Excel</b>. Gunakan <b>Reset Data</b> hanya bila ingin memulai dari awal.</li></ol></div>'+
-'<div class="pa-card"><h3><i class="fa-solid fa-file-signature"></i> 3. Cetak SPTJM dan Surat Lainnya</h3><ol><li>Lengkapi <b>Data Master Sekolah</b> (logo atau gambar kop) dan <b>Data Kepala Sekolah</b>.</li><li>Isi <b>Isian SPTJM</b>, termasuk <b>Titimangsa</b> (tombol <b>Hari ini</b> mengisi tanggal otomatis).</li><li>Periksa <b>Pratinjau</b>, lalu klik <b>Unduh Word (.docx) F4</b>.</li><li>Untuk <b>Surat Tugas (Dinas Luar)</b> atau <b>Surat Izin</b>, buka tab <b>Generator Surat Otomatis (F4)</b> di atas halaman &mdash; kop suratnya otomatis memakai Data Master Sekolah.</li><li>Untuk <b>Surat Pengantar</b>, klik tab <b>Surat Pengantar</b> di samping Generator Surat Otomatis &mdash; kop, kepala sekolah, bulan &amp; tahun laporan, nomor surat, dan jumlah berkas terisi otomatis; Anda tinggal memeriksa lalu mengunduh Word (F4).</li><li>Untuk <b>Surat Perintah Perjalanan Dinas</b>, klik tab <b>Cetak SPPD</b> di samping Surat Pengantar &mdash; pilih pegawai, isi maksud, tujuan, dan tanggal perjalanan (atau klik <b>Ambil data dari Generator Surat Tugas</b>), periksa pratinjau 3 halaman (SPPD depan, belakang, dan Lampiran Surat Tugas), lalu unduh Word (F4).</li></ol></div>'+
+'<div class="pa-card"><h3><i class="fa-solid fa-file-signature"></i> 3. Cetak SPTJM dan Surat Lainnya</h3><ol><li>Lengkapi <b>Data Master Sekolah</b> (logo atau gambar kop) dan <b>Data Kepala Sekolah</b>.</li><li>Pada kartu <b>Jenis SPTJM</b>, pilih <b>SPTJM Perbulan</b> atau <b>SPTJM Desember (khusus Desember)</b>. Data kop, kepala sekolah (termasuk pangkat/golongan), dan unit kerja dipakai bersama oleh keduanya.</li><li>Isi <b>Isian SPTJM</b> (Perbulan) atau <b>Isian SPTJM Desember</b>, termasuk <b>Titimangsa</b> (tombol <b>Hari ini</b> mengisi tanggal otomatis; untuk Desember boleh dikosongkan agar tanggal ditulis tangan).</li><li>Periksa <b>Pratinjau</b>, lalu klik <b>Unduh Word (.docx) F4</b>.</li><li>Untuk <b>Surat Tugas (Dinas Luar)</b> atau <b>Surat Izin</b>, buka tab <b>Generator Surat Otomatis (F4)</b> di atas halaman &mdash; kop suratnya otomatis memakai Data Master Sekolah.</li><li>Untuk <b>Surat Pengantar</b>, klik tab <b>Surat Pengantar</b> di samping Generator Surat Otomatis &mdash; kop, kepala sekolah, bulan &amp; tahun laporan, nomor surat, dan jumlah berkas terisi otomatis; Anda tinggal memeriksa lalu mengunduh Word (F4).</li><li>Untuk <b>Surat Perintah Perjalanan Dinas</b>, klik tab <b>Cetak SPPD</b> di samping Surat Pengantar &mdash; pilih pegawai, isi maksud, tujuan, dan tanggal perjalanan (atau klik <b>Ambil data dari Generator Surat Tugas</b>), periksa pratinjau 3 halaman (SPPD depan, belakang, dan Lampiran Surat Tugas), lalu unduh Word (F4).</li></ol></div>'+
 '<div class="pa-card"><h3><i class="fa-solid fa-file-pdf"></i> 4. Impor PDF &amp; TTD</h3><p><b>Langkah awal (sekali saja, tersimpan di browser dan dipakai semua tab):</b></p><ol><li>Pada kartu <b>2. Tanda tangan &amp; stempel</b>, klik <b>Unggah</b> untuk TTD Guru, TTD Kepala Sekolah, dan Stempel (PNG/JPG). Latar putih dihapus otomatis.</li><li>Atur ukuran dengan slider bila perlu (awal: TTD ±4 cm, stempel ±3,5 cm).</li><li>Pada kartu <b>3. Titimangsa</b>, centang ganti tanggal otomatis, pilih tanggal (atau <b>Gunakan hari ini</b>). Isi <b>Tempat</b> hanya jika PDF belum memiliki titimangsa.</li></ol>'+
 '<p><b>Tab Satu File</b> — untuk satu PDF apa pun: impor PDF → TTD, stempel, dan tanggal terpasang otomatis → klik <b>Unduh PDF Hasil</b>.</p><p><b>Tab Upload Sikawan Harian</b> dan <b>Upload Sikawan Bulanan</b> — cara kerjanya sama, tetapi masing-masing menyimpan file dan posisi TTD sendiri. Pindah tab tidak menghapus pekerjaan di tab lain. Unduh hasil per file dengan <b>Unduh PDF Hasil</b>.</p>'+
 '<p><b>Tab Penggabungan</b> — menggabungkan Harian + Bulanan menjadi satu PDF:</p><ol><li>Klik area unggah dan pilih kedua file sekaligus; aplikasi mengenali Harian/Bulanan dari nama file atau isi dokumen. Bisa juga mengunggah satu per satu (atau file sudah dimuat dari tab Harian/Bulanan).</li><li>Baca <b>pemeriksaan otomatis</b> tiap file: jumlah kolom terdeteksi, TTD/stempel terpasang, titimangsa. Tanda ⚠ menjelaskan apa yang kurang.</li><li>Pilih urutan (Harian dulu / Bulanan dulu), biarkan <b>Pasang TTD, stempel &amp; titimangsa otomatis</b> tercentang, isi nama file, lalu klik <b>Gabungkan &amp; Unduh PDF</b>.</li></ol>'+
