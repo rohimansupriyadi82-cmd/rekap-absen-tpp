@@ -1397,9 +1397,9 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
     kids.push(sgp([r(TEXT.pernyataan)]));
     kids.push(sgp([r(T.ttdJabatan)]));
     if (I.materai && I.materaiText) {
-      kids.push(sgp([r(I.materaiText, { italics: true, size: 16 })], { spacing: { before: 660, after: 380, line: 276, lineRule: docx.LineRuleType.AUTO } }));
+      kids.push(sgp([r(I.materaiText, { italics: true, size: 16 })], { spacing: { before: 940, after: 480, line: 276, lineRule: docx.LineRuleType.AUTO } }));
     } else {
-      kids.push(sgp([], { spacing: { before: 660, after: 380, line: 276, lineRule: docx.LineRuleType.AUTO } }));
+      kids.push(sgp([], { spacing: { before: 940, after: 480, line: 276, lineRule: docx.LineRuleType.AUTO } }));
     }
     kids.push(sgp([r(T.nama || '-', { bold: true })]));
     kids.push(p([r('NIP ' + (T.nip || '-'))], { alignment: A.CENTER, indent: { left: left }, keepLines: true }));
@@ -1726,14 +1726,14 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
       p([r('Yang Menerima,')], { keepNext: true }),
       p([], { spacing: gap, keepNext: true }),
       p([r('( ' + dots(34) + ' )', { bold: true })], { keepNext: true }),
-      p([r('NIP. ' + dots(36))])
+      p([r('NIP ' + dots(36))])
     ] : [p([])];
     var R = [
       p([r(m.tgl)], { keepNext: true }),
       p([r(m.ttdJabatan)], { keepNext: true }),
       p([], { spacing: gap, keepNext: true }),
       p([r(m.nama, { bold: true, underline: {} })], { keepNext: true }),
-      p([r('NIP. ' + m.nip)])
+      p([r('NIP ' + m.nip)])
     ];
     kids.push(ltable([5000, 5205], [lcell(5000, L, 150), lcell(5205, R)]));
 
@@ -1815,7 +1815,7 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
 
     var groups = [
       { no: '1', items: [{ l: 'Pejabat berwenang yang memberi perintah', v: pej }] },
-      { no: '2', items: [{ l: 'Nama / NIP pegawai yang diperintahkan', v: v(Q.pNama) + '\nNIP. ' + v(Q.pNip), b1: true }] },
+      { no: '2', items: [{ l: 'Nama / NIP pegawai yang diperintahkan', v: v(Q.pNama) + '\nNIP ' + v(Q.pNip), b1: true }] },
       { no: '3', items: [
         { l: 'a. Pangkat dan golongan', v: v(Q.pPangkat) },
         { l: 'b. Jabatan / Instansi', v: v(Q.pJabatan) + ' / ' + instansi },
@@ -1974,7 +1974,7 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
       p([r(m.ttdJabatan)], { keepNext: true, spacing: { before: 120, after: 0, line: 276, lineRule: docx.LineRuleType.AUTO } }),
       p([], { spacing: gap, keepNext: true }),
       p([r(m.nama, { bold: true })], { keepNext: true }),
-      p([r('NIP. ' + m.nip)])
+      p([r('NIP ' + m.nip)])
     ];
     kids.push(ltable([5000, 5205], [lcell(5000, [p([])], 150), lcell(5205, R)]));
 
@@ -1992,7 +1992,7 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
           if (c.sign.jabatan) ps.push(p([rs(c.sign.jabatan)], { alignment: A.CENTER, spacing: { before: c.note ? 0 : 60, after: 0, line: 240, lineRule: docx.LineRuleType.AUTO } }));
           ps.push(p([], { spacing: sg }));
           ps.push(p([rs(c.sign.nama || dots(34), { bold: !!c.sign.nama })], { alignment: A.CENTER, spacing: s240 }));
-          ps.push(p([rs('NIP. ' + (c.sign.nip || dots(26)))], { alignment: A.CENTER, spacing: s240 }));
+          ps.push(p([rs('NIP ' + (c.sign.nip || dots(26)))], { alignment: A.CENTER, spacing: s240 }));
         }
         return new docx.TableCell({
           width: { size: w, type: docx.WidthType.DXA }, borders: bd, verticalAlign: docx.VerticalAlign.TOP,
@@ -2046,7 +2046,7 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
       kids.push(sgp([r(st.ttdJabatan)]));
       kids.push(sgp([], { spacing: { before: 1000, after: 0, line: 276, lineRule: docx.LineRuleType.AUTO } }));
       kids.push(sgp([r(st.nama, { bold: true })]));
-      kids.push(p([r('NIP. ' + st.nip)], { alignment: A.CENTER, indent: { left: stLeft }, keepLines: true }));
+      kids.push(p([r('NIP ' + st.nip)], { alignment: A.CENTER, indent: { left: stLeft }, keepLines: true }));
     }
 
     return new docx.Document({
@@ -2134,7 +2134,7 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
     if (!tight) kids.push(p([r(' ', { font: AR })], { spacing: sp(240, 0, 0) }, { font: AR, bold: true }));
 
     /* ---- Judul ---- */
-    kids.push(p([r(DES.judul, { bold: true, underline: { type: docx.UnderlineType.SINGLE } })], { alignment: A.CENTER, spacing: sp(360, tight ? 280 : 0, 0) }, { bold: true }));
+    kids.push(p([r(DES.judul, { bold: true, underline: { type: docx.UnderlineType.SINGLE } })], { alignment: A.CENTER, spacing: sp(360, tight ? 200 : 0, 0) }, { bold: true }));
     kids.push(p([r(' ')], { alignment: A.CENTER, spacing: sp(BL) }));
     kids.push(p([r(DES.pembuka)], { spacing: sp(360) }));
     kids.push(p([r(' ')], { spacing: sp(BL) }));
@@ -2173,9 +2173,9 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
     var cellKids = [
       p([r(DES.ttd)], { alignment: A.CENTER, spacing: sp(360, 0, AF), indent: { left: 0, hanging: 180 } }),
       p([r(' ', { italics: true, size: 14 })], { alignment: A.CENTER, spacing: sp(360, 0, AF) }, { italics: true, size: 14 }),
-      p([r(m.materai ? DES.materai : ' ', { italics: true, size: 20 })], { alignment: A.CENTER, spacing: sp(360, 0, AF) }, { italics: true, size: 20 }),
+      p([r(m.materai ? DES.materai : ' ', { italics: true, size: 20 })], { alignment: A.CENTER, spacing: sp(360, tight ? 160 : 0, AF) }, { italics: true, size: 20 }),
       p([r(m.nama, { underline: { type: docx.UnderlineType.SINGLE } })], { alignment: A.CENTER, spacing: sp(360), indent: { left: 0, hanging: 180, right: -465 } }, { bold: true }),
-      p([r('NIP. ' + m.nip)], { alignment: A.CENTER, spacing: sp(360) })
+      p([r('NIP ' + m.nip)], { alignment: A.CENTER, spacing: sp(360) })
     ];
     kids.push(new docx.Table({
       width: { size: 4788, type: docx.WidthType.DXA },
@@ -2620,9 +2620,9 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
     h += '</table><div class="sp-l" style="text-align:justify;margin-top:8px">' + esc(m.closing) + '</div><div style="height:18px"></div>';
     var dots = function (n) { return new Array(n + 1).join('.'); };
     h += '<div style="display:flex;gap:12px;line-height:1.32"><div style="flex:0 0 50%">' + (m.diterima ?
-      '<div>Diterima tanggal : ' + dots(18) + ' ' + esc(m.tahun) + '</div><div>Yang Menerima,</div><div style="height:58px"></div><div style="font-weight:700">( ' + dots(22) + ' )</div><div>NIP. ' + dots(24) + '</div>' : '') + '</div>' +
+      '<div>Diterima tanggal : ' + dots(18) + ' ' + esc(m.tahun) + '</div><div>Yang Menerima,</div><div style="height:58px"></div><div style="font-weight:700">( ' + dots(22) + ' )</div><div>NIP ' + dots(24) + '</div>' : '') + '</div>' +
       '<div style="flex:1;min-width:0"><div>' + esc(m.tgl) + '</div><div>' + esc(m.ttdJabatan) + '</div><div style="height:58px"></div>' +
-      '<div style="font-weight:700;text-decoration:underline">' + esc(m.nama) + '</div><div>NIP. ' + esc(m.nip) + '</div></div></div>';
+      '<div style="font-weight:700;text-decoration:underline">' + esc(m.nama) + '</div><div>NIP ' + esc(m.nip) + '</div></div></div>';
     return h;
   }
   var rafP = 0;
@@ -2749,7 +2749,7 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
     if (c.sign) {
       h += (c.sign.jabatan ? '<div style="text-align:center;line-height:1.25">' + esc(c.sign.jabatan) + '</div>' : '') + '<div style="height:20px"></div>' +
         '<div style="text-align:center;line-height:1.25' + (c.sign.nama ? ';font-weight:700' : '') + '">' + esc(c.sign.nama || new Array(35).join('.')) + '</div>' +
-        '<div style="text-align:center;line-height:1.25">NIP. ' + esc(c.sign.nip || new Array(27).join('.')) + '</div>';
+        '<div style="text-align:center;line-height:1.25">NIP ' + esc(c.sign.nip || new Array(27).join('.')) + '</div>';
     }
     return h;
   }
@@ -2773,7 +2773,7 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
     h += '<div style="display:flex;gap:12px;line-height:1.32"><div style="flex:0 0 50%"></div><div style="flex:1;min-width:0">' +
       '<div style="display:grid;grid-template-columns:116px 12px 1fr"><span>Dikeluarkan di</span><span>:</span><span>' + esc(m.tempat) + '</span></div>' +
       '<div style="display:grid;grid-template-columns:116px 12px 1fr"><span>Tanggal</span><span>:</span><span>' + esc(m.tglSurat) + '</span></div>' +
-      '<div style="margin-top:6px">' + esc(m.ttdJabatan) + '</div><div style="height:52px"></div><div style="font-weight:700">' + esc(m.nama) + '</div><div>NIP. ' + esc(m.nip) + '</div></div></div>';
+      '<div style="margin-top:6px">' + esc(m.ttdJabatan) + '</div><div style="height:52px"></div><div style="font-weight:700">' + esc(m.nama) + '</div><div>NIP ' + esc(m.nip) + '</div></div></div>';
     return h;
   }
   function sppdPreview2() {
@@ -2801,7 +2801,7 @@ body.view-sptjm .sidebar>:not(.brand):not(.sp-menu-wrap):not(.side-footer){displ
       '<div class="sp-l">&nbsp;</div><div class="sp-l" style="text-align:justify;text-indent:28px">' + esc(st.closing) + '</div>';
     var left = st.ttdJabatan.length > 30 ? 378 : 453.6;
     h += '<div style="height:32px"></div><div class="sp-sg" style="margin-left:' + left + 'px;width:' + (680.3 - left).toFixed(1) + 'px"><div>' + esc(st.tgl) + '</div><div>' + esc(st.ttdJabatan) + '</div>' +
-      '<div style="height:66px"></div><div style="font-weight:700">' + esc(st.nama) + '</div><div>NIP. ' + esc(st.nip) + '</div></div>';
+      '<div style="height:66px"></div><div style="font-weight:700">' + esc(st.nama) + '</div><div>NIP ' + esc(st.nip) + '</div></div>';
     return h;
   }
   var rafS = 0;
@@ -3120,7 +3120,7 @@ TABS_HTML +
     h += '<div class="sp-l">&nbsp;</div><div class="sp-l" style="text-align:justify">' + TEXT.penutup + '</div><div style="height:42px"></div>';
     var left = T.ttdJabatan.length > 30 ? 378 : 453.6;
     h += '<div class="sp-sg" style="margin-left:' + left + 'px;width:' + (680.3 - left).toFixed(1) + 'px"><div>' + esc(T.tgl) + '</div><div>' + TEXT.pernyataan + '</div><div>' + esc(T.ttdJabatan) + '</div>' +
-      '<div style="height:44px"></div><div style="font-size:10.67px;font-style:italic;line-height:1.2">' + (I.materai ? esc(I.materaiText) : '&nbsp;') + '</div><div style="height:25px"></div>' +
+      '<div style="height:62px"></div><div style="font-size:10.67px;font-style:italic;line-height:1.2">' + (I.materai ? esc(I.materaiText) : '&nbsp;') + '</div><div style="height:32px"></div>' +
       '<div style="font-weight:700">' + esc(T.nama || '-') + '</div><div>NIP ' + esc(T.nip || '-') + '</div></div>';
     return h;
   }
@@ -3141,9 +3141,9 @@ TABS_HTML +
     h += '<div style="margin-left:336px;white-space:pre">       ' + esc(m.tgl) + '</div><div style="height:22px"></div>';
     h += '<div class="d-tbl"><div style="margin-bottom:13px;margin-left:-9px">' + DES.ttd + '</div>' +
          '<div style="height:16px;margin-bottom:13px"></div>' +
-         '<div style="font-style:italic;font-size:13.3px;line-height:23px;margin-bottom:13px">' + (m.materai ? DES.materai : '&nbsp;') + '</div>' +
+         '<div style="font-style:italic;font-size:13.3px;line-height:23px;margin:11px 0 13px">' + (m.materai ? DES.materai : '&nbsp;') + '</div>' +
          '<div style="margin-right:-31px;margin-left:-9px"><span style="text-decoration:underline">' + esc(m.nama) + '</span></div>' +
-         '<div>NIP. ' + esc(m.nip) + '</div></div>';
+         '<div>NIP ' + esc(m.nip) + '</div></div>';
     return h + '</div>';
   }
   var raf = 0;
